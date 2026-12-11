@@ -94,6 +94,35 @@ footer{border-top:1px solid var(--line);padding:12px 16px;color:var(--muted);fon
 .mx td.name,.mx th.name{text-align:left;position:sticky;left:0;background:var(--panel);z-index:1}
 .mx tr.grp td{text-align:left;font:600 11px var(--mono);color:var(--amber);background:#141006;border-top:1px solid var(--amber-dim)}
 .dot{display:inline-block;width:12px;height:12px;border:1px solid;background:currentColor;cursor:pointer}
+.minfo{padding:6px 10px;border-bottom:1px solid var(--line)}
+#minfo{position:absolute;left:0;right:0;bottom:0;padding:6px 10px;font-size:12px;background:#0b0b0bf2;border-top:1px solid var(--line);display:flex;gap:4px 10px;flex-wrap:wrap;align-items:center;cursor:default}
+.mtools{display:flex;gap:4px;flex-wrap:wrap}
+.mtools button{font:600 11px var(--mono);background:#1c1c1c;color:var(--text);border:1px solid #333;padding:3px 9px;cursor:pointer}
+.mtools button:hover{border-color:var(--amber);color:var(--amber)}
+.mapbox{position:relative;height:calc(100vh - 270px);min-height:460px;background:#050505;overflow:hidden;touch-action:none;cursor:grab}
+.mapbox.drag{cursor:grabbing}
+.mapbox svg{width:100%;height:100%;display:block;user-select:none;-webkit-user-select:none}
+.mside{position:absolute;top:8px;font:600 11px var(--mono);color:var(--muted);pointer-events:none;background:#050505cc;padding:0 4px}
+.me{fill:none;stroke:#3a3a3a;stroke-width:1.2;opacity:.7}
+.me[class*="e-"]{stroke:currentColor}
+.me.pd{stroke-dasharray:4 3}
+.mn{cursor:pointer}
+.mn rect.bx{fill:#0e0e0e;stroke:#2c2c2c}
+.mn:hover rect.bx{stroke:var(--amber)}
+.mn.sel rect.bx{stroke:var(--yellow);fill:#181300}
+.mn text{font:500 12px var(--sans);fill:var(--text);dominant-baseline:central}
+.mn text.it{font:400 11px var(--sans);fill:var(--muted)}
+.mn rect.br{fill:currentColor;stroke:none}
+.mn.pend rect.bx{stroke-dasharray:3 2}
+.mn.pend text.nm{fill:#a8a8a8;font-weight:400}
+.mn.root{cursor:default}
+.mn.root rect.bx{fill:#100a02;stroke:var(--amber);stroke-width:1.5}
+.mn.root text{font:700 14px var(--sans);fill:var(--yellow)}
+.mn.grp rect.bx{fill:#141006;stroke:var(--amber-dim)}
+.mn.grp text{font:600 11px var(--mono);fill:var(--amber)}
+.mn.more text{font:11px var(--mono);fill:var(--cyan)}
+.mb rect{fill:#1c1c1c;stroke:#444}
+.mb text{font:600 10px var(--mono);fill:var(--amber);text-anchor:middle}
 @media (max-width:900px){
   .splc,.splc.noL,.splc.noR{grid-template-columns:1fr}
   .center{order:-1}
@@ -122,9 +151,10 @@ footer{border-top:1px solid var(--line);padding:12px 16px;color:var(--muted);fon
 </div>
 <div class="tabs" role="tablist">
   <button class="tab" data-t="splc"><b>1</b>공급망</button>
-  <button class="tab" data-t="ripple"><b>2</b>파급</button>
-  <button class="tab" data-t="matrix"><b>3</b>매트릭스</button>
-  <button class="tab" data-t="list"><b>4</b>전체 관계</button>
+  <button class="tab" data-t="map"><b>2</b>지도</button>
+  <button class="tab" data-t="ripple"><b>3</b>파급</button>
+  <button class="tab" data-t="matrix"><b>4</b>매트릭스</button>
+  <button class="tab" data-t="list"><b>5</b>전체 관계</button>
 </div>
 <div class="bar" id="pbar"><span class="lbl">공정</span></div>
 <main id="main"></main>
@@ -198,7 +228,7 @@ function viewSPLC(){
         <div><span class="k">공급사</span><span>${sup.length}</span></div>
         <div><span class="k">고객사</span><span>${cus.length}</span></div>
       </div>
-      <p class="note"><a href="#/ripple/${encodeURIComponent(c)}">▶ ${esc(c)} 파급 종목 보기</a></p>
+      <p class="note"><a href="#/map/${encodeURIComponent(c)}">▶ ${esc(c)} 지도로 펼쳐 보기</a><br><a href="#/ripple/${encodeURIComponent(c)}">▶ ${esc(c)} 파급 종목 보기</a></p>
       ${pr.length?`<div class="peers"><h4>같은 고객을 둔 회사 PEERS</h4>${pr.map(([n,cs]) => `<div>${co(n)} <small>${esc(cs.slice(0,3).join("·"))}${cs.length>3?" 외 "+(cs.length-3):""}</small></div>`).join("")}</div>`:""}
     </section>
     ${side(cus,"c","고객사 ▶","CUSTOMERS")}
@@ -278,6 +308,176 @@ function viewList(){
     ${rows.map(r=>`<tr class="${r.stage?"pend":""}"><td>${co(r.s)}</td><td data-l="→">${co(r.c)}</td><td>${esc(r.item)}</td><td data-l="공정">${esc(r.proc.join("·"))}</td><td data-l="노출">${ex(r)}</td><td>${evcell(r)}</td></tr>`).join("")}
     </tbody></table></div></section>`;
 }
+// ── 지도: 가운데 기업에서 공급사(왼쪽)·고객사(오른쪽)를 가지처럼 펼친다
+const IDX = {s:{}, c:{}};
+for(const r of D.rows){ (IDX.s[r.c] = IDX.s[r.c] || []).push(r); (IDX.c[r.s] = IDX.c[r.s] || []).push(r); }
+const mp = {center:null, open:new Set(), all:new Set(), shut:new Set(), sel:null, tf:null, nodes:[], byId:{}};
+const MW = {root:176, grp:116, co:230, more:230}, MGAP = 48, MROW = 24;
+function links(name, side, filt){
+  // side "s" = name의 공급사, "c" = name의 고객사. 상대 회사마다 가장 단단한 줄 하나만
+  const best = {}, cmp = byStrength(side);
+  for(const r of IDX[side][name] || []){
+    if(filt && !procOk(r)) continue;
+    const o = r[side]; if(o === name) continue;
+    if(!best[o] || cmp(r, best[o]) < 0) best[o] = r;
+  }
+  return Object.values(best).sort(cmp);
+}
+function tw(s, fs){ let w = 0; for(const ch of String(s)){ const c = ch.codePointAt(0); w += c > 0x2e7f ? 1 : c === 32 ? .3 : (c >= 48 && c <= 57) || (c >= 65 && c <= 90) ? .66 : .56; } return w*fs; }
+function cut(s, px, fs){ s = String(s); if(tw(s, fs) <= px) return s; let o = ""; for(const ch of s){ if(tw(o+ch+"…", fs) > px) break; o += ch; } return o ? o+"…" : ""; }
+function mapTree(side){
+  const c = st.center, root = {id:side, type:"root", name:c, side, kids:[]};
+  const rows = links(c, side, true), lim = rows.length > 60 ? 5 : rows.length > 24 ? 8 : 99;
+  const capped = (rs, pid, lim, path) => {
+    const show = mp.all.has(pid) ? rs : rs.slice(0, lim);
+    const out = show.map(r => {
+      const name = r[side], id = pid + ">" + name, p2 = path.concat(name);
+      const ks = links(name, side, false).filter(k => !p2.includes(k[side]));
+      return {id, type:"co", name, side, r, cnt:ks.length, kids: mp.open.has(id) ? capped(ks, id, 8, p2) : []};
+    });
+    if(rs.length > show.length) out.push({id:pid+">+", type:"more", pid, side, n:rs.length-show.length, kids:[]});
+    return out;
+  };
+  if(rows.length > 10){ // 많으면 공정별로 묶는다
+    const g = {};
+    for(const r of rows){ const p = (st.procs.size && r.proc.find(x => st.procs.has(x))) || r.proc[0] || "기타"; (g[p] = g[p] || []).push(r); }
+    root.kids = Object.entries(g).sort((a,b) => b[1].length-a[1].length).map(([p, rs]) => {
+      const id = side + ">#" + p, shut = mp.shut.has(id);
+      return {id, type:"grp", name:p, side, n:rs.length, shut, kids: shut ? [] : capped(rs, id, lim, [c])};
+    });
+  } else root.kids = capped(rows, side, 99, [c]);
+  return root;
+}
+function mapInit(){
+  // 처음에는 한 화면에 들어오게: 묶음이 많으면 큰 묶음부터 펼치고 나머지는 접어 둔다
+  Object.assign(mp, {center:st.center, open:new Set(), all:new Set(), shut:new Set(), sel:null, tf:null});
+  for(const side of ["s", "c"]){
+    const gs = mapTree(side).kids.filter(n => n.type === "grp");
+    let rows = gs.length;
+    for(const g of gs){ const need = g.kids.length - 1; if(g === gs[0] || rows + need <= 28) rows += need; else mp.shut.add(g.id); }
+  }
+}
+function mapLayout(root, sg){
+  let y = 0; const flat = [];
+  const place = (n, x, par) => {
+    n.x = x; n.par = par; flat.push(n);
+    if(!n.kids.length){ n.y = y; y += MROW; return; }
+    for(const k of n.kids) place(k, x + sg*(MW[n.type]/2 + MGAP + MW[k.type]/2), n);
+    n.y = (n.kids[0].y + n.kids[n.kids.length-1].y)/2;
+    if(n.type !== "root") y += 10;
+  };
+  place(root, 0, null);
+  const dy = root.y; for(const n of flat) n.y -= dy;
+  return flat;
+}
+function mapDraw(){
+  const L = mapLayout(mapTree("s"), -1), R = mapLayout(mapTree("c"), 1);
+  mp.nodes = L.concat(R.slice(1)); mp.byId = {};
+  for(const n of L.concat(R)) mp.byId[n.id] = n;
+  let eh = "", nh = "";
+  for(const n of mp.nodes){
+    const w = MW[n.type], x0 = n.x - w/2, sg = n.side === "s" ? -1 : 1, id = esc(n.id);
+    if(n.par){
+      const p = n.par, x1 = p.x + sg*MW[p.type]/2, x2 = n.x - sg*w/2, mx = (x1+x2)/2;
+      eh += `<path class="me ${n.type==="co" ? "e-"+ev(n.r.kind)[0]+(n.r.stage?" pd":"") : ""}" d="M${x1} ${p.y}C${mx} ${p.y} ${mx} ${n.y} ${x2} ${n.y}"/>`;
+    }
+    if(n.type === "root"){
+      nh += `<g class="mn root"><rect class="bx" x="${x0}" y="${n.y-18}" width="${w}" height="36"/><text x="${n.x}" y="${n.y}" text-anchor="middle">${esc(cut(n.name, w-16, 14))}</text></g>`;
+    } else if(n.type === "grp"){
+      nh += `<g class="mn grp" data-m="${id}"><title>${esc(n.name)} ${n.n}곳 (누르면 접기·펴기)</title><rect class="bx" x="${x0}" y="${n.y-10}" width="${w}" height="20"/>
+        <text x="${x0+8}" y="${n.y}">${esc(n.name)}</text><text x="${x0+w-8}" y="${n.y}" text-anchor="end">${n.shut?"+ ":""}${n.n}</text></g>`;
+    } else if(n.type === "more"){
+      nh += `<g class="mn more" data-m="${id}"><rect x="${x0}" y="${n.y-10}" width="${w}" height="20" fill="transparent"/>
+        <text x="${sg<0 ? x0+w-6 : x0+6}" y="${n.y}" text-anchor="${sg<0?"end":"start"}">+ ${n.n}곳 더 보기</text></g>`;
+    } else {
+      const r = n.r, open = mp.open.has(n.id), bw = n.cnt ? 34 : 0;
+      const tx = x0 + 9 + (sg < 0 ? bw : 0), budget = w - 20 - bw;
+      const nm = cut(n.name, budget, 12), rest = budget - tw(nm, 12) - 8;
+      const it = rest > 36 ? cut(r.item, rest, 11) : "";
+      const tip = `${r.s} → ${r.c}: ${r.item} · ${r.proc.join("·")}${r.stage ? " · 진행 중("+r.stage+")" : r.expo ? " · "+r.expo : ""} · ${r.kind} ${r.date}${mc(n.name) ? " · 시총 "+cap(mc(n.name)) : ""}`;
+      nh += `<g class="mn co e-${ev(r.kind)[0]}${r.stage?" pend":""}${mp.sel===n.id?" sel":""}" data-m="${id}"><title>${esc(tip)}</title>
+        <rect class="bx" x="${x0}" y="${n.y-10}" width="${w}" height="20"/><rect class="br" x="${sg<0 ? x0+w-3 : x0}" y="${n.y-10}" width="3" height="20"/>
+        <text class="nm" x="${tx}" y="${n.y}">${esc(nm)}</text>${it?`<text class="it" x="${tx+tw(nm,12)+8}" y="${n.y}">${esc(it)}</text>`:""}
+        ${n.cnt?`<g class="mb"><rect x="${sg<0 ? x0+4 : x0+w-34}" y="${n.y-7}" width="30" height="14"/><text x="${sg<0 ? x0+19 : x0+w-19}" y="${n.y}">${open?"−":"+"+n.cnt}</text></g>`:""}</g>`;
+    }
+  }
+  $("#mg").innerHTML = eh + nh;
+  mapInfo();
+}
+function mapInfo(){
+  const el = $("#minfo"); if(!el) return;
+  const n = mp.byId[mp.sel];
+  if(!n || !n.r){ el.innerHTML = `<span class="dt">기업을 누르면 그 기업의 공급사(왼쪽)·고객사(오른쪽)가 한 단계 더 펼쳐집니다. 끌어서 이동, 휠로 확대·축소.</span>`; return; }
+  const r = n.r;
+  el.innerHTML = `<span><b>${esc(r.s)}</b> → <b>${esc(r.c)}</b></span><span>${esc(r.item)}</span><span class="dt">${esc(r.proc.join("·"))}</span>${ex(r)}<span>${badge(r.kind)} ${src(r)} ${dt(r)}</span>
+    <a href="#/map/${encodeURIComponent(n.name)}">▶ ${esc(n.name)} 중심으로 보기</a><a href="#/splc/${encodeURIComponent(n.name)}">표로 보기</a>`;
+}
+function mapApply(){ const t = mp.tf; $("#mg").setAttribute("transform", `translate(${t.x} ${t.y}) scale(${t.k})`); }
+function mapFit(whole){
+  const b = $("#mbox").getBoundingClientRect();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+  for(const n of mp.nodes){ const w = MW[n.type]/2; x0 = Math.min(x0, n.x-w); x1 = Math.max(x1, n.x+w); y0 = Math.min(y0, n.y-MROW); y1 = Math.max(y1, n.y+MROW); }
+  const bw = x1-x0+40, bh = y1-y0+40, kfit = Math.min(b.width/bw, b.height/bh, 1.1);
+  // 처음에는 글씨가 읽히는 크기를 지키고(가운데 기업을 세로 중앙에), '전체 보기'는 다 들어오게 줄인다
+  const k = whole ? Math.max(kfit, .06) : Math.max(kfit, Math.min(b.width/bw, .8), .35);
+  mp.tf = {k, x: b.width/2 - k*(x0+x1)/2, y: bh*k <= b.height ? b.height/2 - k*(y0+y1)/2 : b.height/2};
+  if(bw*k > b.width) mp.tf.x = b.width/2;
+}
+function mapZoom(f, cx, cy){
+  const t = mp.tf, k = Math.min(2.5, Math.max(.06, t.k*f));
+  t.x = cx - (cx - t.x)*k/t.k; t.y = cy - (cy - t.y)*k/t.k; t.k = k; mapApply();
+}
+function mapClick(id){
+  const n = mp.byId[id]; if(!n) return;
+  const aid = n.type === "more" ? n.par.id : id, a = mp.byId[aid], ax = a.x, ay = a.y;
+  if(n.type === "grp") mp.shut.has(id) ? mp.shut.delete(id) : mp.shut.add(id);
+  else if(n.type === "more") mp.all.add(n.pid);
+  else if(n.type === "co"){ mp.sel = id; if(n.cnt) mp.open.has(id) ? mp.open.delete(id) : mp.open.add(id); }
+  else return;
+  mapDraw();
+  const m = mp.byId[aid]; // 누른 자리가 화면에서 움직이지 않게 맞춘다
+  if(m){ mp.tf.x += mp.tf.k*(ax - m.x); mp.tf.y += mp.tf.k*(ay - m.y); }
+  mapApply();
+}
+function mapTool(a){
+  const b = $("#mbox").getBoundingClientRect();
+  if(a === "in" || a === "out") return mapZoom(a === "in" ? 1.3 : 1/1.3, b.width/2, b.height/2);
+  if(a === "all"){ mp.shut.clear(); for(const n of mp.nodes) if(n.type === "grp") mp.all.add(n.id); }
+  if(a === "deep"){ for(const n of mp.nodes) if(n.type === "co" && n.par.type !== "co" && n.cnt) mp.open.add(n.id); }
+  if(a === "reset") mapInit();
+  if(a !== "fit") mapDraw();
+  mapFit(a === "fit"); mapApply();
+}
+function viewMap(){
+  const c = st.center;
+  if(mp.center !== c) mapInit();
+  return `<section class="pane"><h3>${esc(c)} 지도 <span>MAP · 공급사 ${links(c,"s",true).length} · 고객사 ${links(c,"c",true).length}</span></h3>
+    <div class="minfo"><div class="mtools"><button data-a="out" title="축소">－</button><button data-a="in" title="확대">＋</button><button data-a="fit">전체 보기</button>
+      <button data-a="all">1차 전부</button><button data-a="deep">2차까지 펼치기</button><button data-a="reset">처음으로</button></div></div>
+    <div class="mapbox" id="mbox"><span class="mside" style="left:8px">◀ 공급사</span><span class="mside" style="right:8px">고객사 ▶</span><svg id="msvg"><g id="mg"></g></svg><div id="minfo"></div></div></section>
+    <p class="note">왼쪽 가지 = 가운데 기업에 납품하는 공급사, 오른쪽 가지 = 가운데 기업의 고객사. 선 색 = 근거 종류(아래 범례), 점선 = 진행 중(개발·샘플·MOU 단계). 상자 끝의 +숫자는 그 기업에서 한 단계 더 펼칠 수 있는 회사 수입니다. 회사가 많으면 공정별로 묶고 큰 묶음부터 펼쳐 둡니다. 묶음을 누르면 펴지고 접히며, '1차 전부'는 모든 묶음을 끝까지 펼칩니다.</p>`;
+}
+function mapMount(){
+  const box = $("#mbox"); mapDraw(); if(!mp.tf) mapFit(false); mapApply();
+  const pts = new Map(); let moved = 0, pinch = 0;
+  const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a[0]-b[0], a[1]-b[1]); };
+  $("#minfo").addEventListener("pointerdown", e => e.stopPropagation());
+  box.addEventListener("pointerdown", e => { pts.set(e.pointerId, [e.clientX, e.clientY]); moved = 0; pinch = pts.size === 2 ? gap() : 0; });
+  box.addEventListener("pointermove", e => {
+    const o = pts.get(e.pointerId); if(!o) return;
+    pts.set(e.pointerId, [e.clientX, e.clientY]);
+    if(pts.size === 1){ moved += Math.abs(e.clientX-o[0]) + Math.abs(e.clientY-o[1]);
+      if(moved > 4){ mp.tf.x += e.clientX-o[0]; mp.tf.y += e.clientY-o[1]; box.classList.add("drag"); mapApply(); } }
+    else if(pts.size === 2 && pinch){ const d = gap(), r = box.getBoundingClientRect(), [a, b] = [...pts.values()];
+      mapZoom(d/pinch, (a[0]+b[0])/2 - r.left, (a[1]+b[1])/2 - r.top); pinch = d; moved = 9; }
+  });
+  const up = e => { pts.delete(e.pointerId); pinch = 0; box.classList.remove("drag"); };
+  for(const t of ["pointerup", "pointercancel", "pointerleave"]) box.addEventListener(t, up);
+  box.addEventListener("wheel", e => { e.preventDefault(); const r = box.getBoundingClientRect(); mapZoom(Math.exp(-e.deltaY*.0015), e.clientX-r.left, e.clientY-r.top); }, {passive:false});
+  box.addEventListener("click", e => { if(moved > 4) return; const g = e.target.closest("[data-m]"); if(g) mapClick(g.dataset.m); });
+  document.querySelectorAll(".mtools [data-a]").forEach(b => b.onclick = () => mapTool(b.dataset.a));
+}
+
 function legend(){
   const seen = [...new Set(D.rows.map(r => r.kind))].sort((a,b) => ev(a)[1]-ev(b)[1]);
   return `<span class="dt">근거</span>` + seen.map(k => badge(k)).join(" ");
@@ -286,13 +486,14 @@ function legend(){
 function render(){
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.t===st.tab));
   document.querySelectorAll("#pbar .chip").forEach(b => b.classList.toggle("on", st.procs.has(b.dataset.p)));
-  $("#main").innerHTML = {splc:viewSPLC, ripple:viewRipple, matrix:viewMatrix, list:viewList}[st.tab]();
+  $("#main").innerHTML = {splc:viewSPLC, map:viewMap, ripple:viewRipple, matrix:viewMatrix, list:viewList}[st.tab]();
+  if(st.tab === "map") mapMount();
   const rs = $("#rsel"); if(rs) rs.onchange = () => go("ripple", rs.value);
   const lq = $("#lq"); if(lq){ lq.oninput = () => { st.listq = lq.value; const p = lq.selectionStart; render(); const n=$("#lq"); n.focus(); n.setSelectionRange(p,p); }; }
 }
 function go(tab, center){ location.hash = "#/" + tab + (center ? "/" + encodeURIComponent(center) : ""); }
 function fromHash(){
-  const m = location.hash.match(/^#\/(splc|ripple|matrix|list)(?:\/(.+))?$/);
+  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list)(?:\/(.+))?$/);
   if(m){ st.tab = m[1]; if(m[2]){ const n = decodeURIComponent(m[2]); if(D.nodes[n]) st.center = n; } }
   if(!st.center) st.center = Object.keys(D.nodes).sort((a,b)=>degree(b)-degree(a))[0];
   render(); window.scrollTo(0,0);
@@ -304,7 +505,7 @@ document.addEventListener("click", e => {
   const p = e.target.closest(".chip"); if(p){ const k = p.dataset.p; st.procs.has(k)?st.procs.delete(k):st.procs.add(k); render(); }
 });
 $("#sf").addEventListener("submit", e => { e.preventDefault(); const n = resolve($("#q").value); $("#q").value = "";
-  if(n) go(st.tab==="ripple"?"ripple":"splc", n); else $("#q").placeholder = "찾을 수 없음"; });
+  if(n) go(st.tab==="ripple"||st.tab==="map"?st.tab:"splc", n); else $("#q").placeholder = "찾을 수 없음"; });
 window.addEventListener("hashchange", fromHash);
 
 $("#names").innerHTML = Object.entries(D.nodes).map(([n,v]) => `<option value="${esc(n)}">${esc(v.ticker||"")}</option>`).join("");
