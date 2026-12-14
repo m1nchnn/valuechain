@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141457").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141501").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -402,6 +402,11 @@ function render(){
     if(window.Flowmap) Flowmap.mount($("#flowmap"), D); else $("#flowmap").textContent = "수급 지도는 공개판(사이트)에서만 볼 수 있습니다.";
     return;
   }
+  if(st.tab === "node"){  // 노드맵: static/js/nodemap.js가 그린다(공개판에만). 위의 산업·공정 필터를 같이 쓴다
+    $("#main").innerHTML = `<div id="nodemap"></div>`;
+    if(window.Nodemap) Nodemap.mount($("#nodemap"), D, procOk); else $("#nodemap").textContent = "노드맵은 공개판(사이트)에서만 볼 수 있습니다.";
+    return;
+  }
   $("#main").innerHTML = {splc:viewSPLC, map:viewMap, ripple:viewRipple, matrix:viewMatrix, list:viewList}[st.tab]();
   if(st.tab === "map") mapMount();
   if(st.tab === "map" && window.Flowmap && !Flowmap.loaded()) Flowmap.ready().then(ok => { if(ok && st.tab === "map" && $("#mg")) mapDraw(); });  // 수급 데이터가 오면 점을 입혀 다시 그린다
@@ -414,7 +419,7 @@ function render(){
 }
 function go(tab, center){ location.hash = "#/" + tab + (center ? "/" + encodeURIComponent(center) : ""); }
 function fromHash(){
-  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow)(?:\/(.+))?$/);
+  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|node)(?:\/(.+))?$/);
   if(m){ st.tab = m[1]; if(m[2]){ const n = decodeURIComponent(m[2]); if(D.nodes[n]) st.center = n; } }
   if(!st.center) st.center = Object.keys(D.nodes).sort((a,b)=>degree(b)-degree(a))[0];
   render(); window.scrollTo(0,0);

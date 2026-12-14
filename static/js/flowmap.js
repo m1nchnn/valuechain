@@ -197,6 +197,8 @@ function draw(){
       + `<b>세로</b> 최근 20거래일 동안 오른 날 거래대금에서 내린 날 거래대금을 뺀 값을 1년 평균 거래대금으로 나눈 것. 위쪽일수록 오르는 날에 돈이 붙습니다. 외국인·기관 순매수는 아닙니다.<br>`
       + `<b>원 크기</b> 최근 5거래일 거래대금 ÷ 1년 평균. <b>꼬리</b> 최근 3거래일 이동. <b>테두리</b> 5거래일 안에 1년 신고가·신저가, 또는 코스피 대비 8%p 이상 급등·급락.</div>` : "")
     + `<div class="fm-cnt">${Object.keys(QUAD).map(q => `<span><span class="fm-qd" style="background:${QUAD[q][1]}"></span>${QUAD[q][0]} <b>${cnt[q] || 0}</b></span>`).join("")}</div>`
+    + (() => { const r = themes().slice().sort((a, b) => b.y - a.y), f = t => `<b data-fm="${esc(t.id)}">${esc(t.id)}</b> ${sg(t.y)}`;
+        return `<div class="fm-race"><span>20일 수급 BEST</span>${r.slice(0, 5).map(f).join(" · ")}<span>WORST</span>${r.slice(-5).reverse().map(f).join(" · ")}</div>`; })()
     + chart() + `<div class="fm-detail">${detail()}</div>` + table();
 }
 
@@ -260,6 +262,6 @@ function dot(n){
   return {col:QUAD[q][1], sig:s.sig, tip:`수급 ${QUAD[q][0]}${s.sig ? " · " + s.sig : ""} · 강도 ${sg(s.rs)} · 수급 ${sg(s.f)} · 20일 ${sg(s.r20)}% (${st.data.date})`};
 }
 
-window.Flowmap = {mount(el, D){ st.el = el; st.D = D || st.D; draw(); load().then(draw); }, decorate, dot,
+window.Flowmap = {mount(el, D){ st.el = el; st.D = D || st.D; draw(); load().then(draw); }, decorate, dot, get: () => load().then(() => st.data),
   loaded: () => !!st.data, ready: () => load().then(() => !!(st.data && st.data.stocks))};
 })();
