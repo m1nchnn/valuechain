@@ -1,11 +1,11 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141645").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141746").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
 // 큰 메뉴: 홈(수급 지도) · 시장 · 발굴 · 밸류체인. 수급 지도·리플레이·발굴 화면은 공개판에만 있어 PC판은 공급망에서 시작한다
 const GROUPS = [
-  ["home","홈",[["flow","수급 지도","어느 산업·공정 묶음에 돈이 붙고 있는지 한눈에 봅니다. 오른쪽일수록 시장보다 강하고, 위쪽일수록 오르는 날에 거래대금이 붙습니다."]]],
+  ["home","홈",[["flow","수급 지도","어느 테마에 돈이 붙고 있는지 한눈에 봅니다. 종목은 회사 본업 기준으로 테마에 넣었습니다. 오른쪽일수록 시장보다 강하고, 위쪽일수록 오르는 날에 거래대금이 붙습니다."]]],
   ["market","시장",[["replay","장중 리플레이","그날 지수 움직임 위에 증권 속보를 시각대로 찍어 다시 돌려 봅니다."]]],
   ["find","발굴",[["lead","고객사 선행","고객사가 먼저 강해졌는데 아직 뒤처져 있는 공급사를 찾습니다."],
     ["odd","특이 종목","신고가·급등·거래대금 급증 종목과 그 종목이 누구에게 납품하는지 봅니다."],

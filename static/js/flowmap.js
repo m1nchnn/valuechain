@@ -40,12 +40,15 @@ function load(){
     .then(d => { st.data = d; }).catch(e => { st.err = "수급 지도 데이터를 불러오지 못했습니다: " + e.message; });
 }
 
-function themes(){ return st.data.themes.filter(t => st.semi === "all" || (st.semi === "semi") === t.semi); }
+function themes(){ return st.data.themes.filter(t => st.semi === "all" || t.grp === st.semi); }
 
 function scale(){
   // 축 범위: 보이는 묶음의 지금 위치와 3일 꼬리가 들어가게 잡는다(0은 항상 포함). 재생 중 밖으로 나간 점은 가장자리에 붙인다
   let x0 = -5, x1 = 5, y0 = -5, y1 = 5;
   for(const t of themes()) for(const [x, y] of t.hist.slice(-4)){ x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  // 혼자 멀리 튄 묶음 하나 때문에 나머지가 한곳에 뭉치지 않게, 범위는 95번째 백분위의 1.8배까지만 잡는다(넘는 점은 가장자리에 붙고 값은 표에 그대로 나온다)
+  const lim = k => { const v = themes().map(t => Math.abs(t.hist[t.hist.length - 1][k])).sort((p, q) => p - q); return Math.max(8, (v[Math.floor((v.length - 1) * 0.95)] || 0) * 1.8); };
+  const lx = lim(0), ly = lim(1); x0 = Math.max(x0, -lx); x1 = Math.min(x1, lx); y0 = Math.max(y0, -ly); y1 = Math.min(y1, ly);
   const pad = (a, b) => (b - a) * 0.09;
   const px = pad(x0, x1), py = pad(y0, y1); x0 -= px; x1 += px * 1.6; y0 -= py; y1 += py;
   const cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -86,7 +89,7 @@ function chart(){
   const list = themes().slice().sort((a, b) => b.size - a.size);  // 큰 원을 먼저 그려 작은 원이 가려지지 않게
   let marks = "", labels = "";
   const boxes = [[W - PR - 120, PT, 120, 20], [PL, PT, 120, 20], [W - PR - 120, H - PB - 22, 120, 22], [PL, H - PB - 22, 120, 22]];  // 사분면 이름 자리
-  const pos = t => { const [x, y] = t.hist[di]; return [s.X(x), s.Y(y), Math.max(5, Math.min(26, 5 + Math.sqrt(t.size) * 9))]; };
+  const pos = t => { const [x, y] = t.hist[di]; return [s.X(x), s.Y(y), Math.max(4, Math.min(list.length > 30 ? 15 : 26, (list.length > 30 ? 3 : 5) + Math.sqrt(t.size) * (list.length > 30 ? 6 : 9)))]; };
   for(const t of list){ const [a, b, r] = pos(t); boxes.push([a - r, b - r, 2 * r, 2 * r]); }  // 원 위에는 이름표를 놓지 않는다
   for(const t of list){
     const [x, y] = t.hist[di], px = s.X(x), py = s.Y(y);
@@ -192,7 +195,7 @@ function draw(){
   }
   el.innerHTML = `<div class="fm-head"><span class="fm-ttl">수급 지도</span>${views}`
     + `<span class="fm-meta">${d.date} 종가 기준 · 묶음 ${themes().length}개 · 코스피 60일 ${sg(d.kospi.r60)}% · 20일 ${sg(d.kospi.r20)}%</span>`
-    + [["all","전체"],["semi","반도체 공정"],["ind","산업"]].map(([k, l]) => `<button class="chip${st.semi === k ? " on" : ""}" data-fmf="${k}">${l}</button>`).join("")
+    + [["all","전체"], ...[...new Set(d.themes.map(t => t.grp))].map(g => [g, g])].map(([k, l]) => `<button class="chip${st.semi === k ? " on" : ""}" data-fmf="${k}">${l}</button>`).join("")
     + `<button class="chip${st.help ? " on" : ""}" data-fmhelp="1">? 읽는 법</button>`
     + (di < d.dates.length - 1 ? `<span class="fm-day">${d.dates[di]}</span>` : "") + `</div>`
     + (st.help ? `<div class="fm-help"><b>묶음</b> 밸류체인 관계표에서 그 산업·공정에 납품하는 상장사를 모은 것입니다(한 회사가 여러 묶음에 들어갈 수 있음). 수익률은 시가총액 가중이고 한 종목 비중은 15%까지만 잡습니다.<br>`
