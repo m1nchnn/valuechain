@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141501").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141514").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -396,10 +396,15 @@ function render(){
   document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.t===st.tab));
   document.querySelectorAll("#pbar .chip").forEach(b => b.classList.toggle("on", st.procs.has(b.dataset.p)));
   document.querySelectorAll("#ibar .chip").forEach(b => b.classList.toggle("on", st.inds.has(b.dataset.i)));
-  $("#ibar").style.display = $("#pbar").style.display = st.tab === "flow" ? "none" : "";  // 수급 지도는 자체 필터를 쓴다
+  $("#ibar").style.display = $("#pbar").style.display = st.tab === "flow" || st.tab === "replay" ? "none" : "";  // 수급 지도는 자체 필터를 쓴다
   if(st.tab === "flow"){  // 수급 지도: static/js/flowmap.js가 그린다(공개판에만 있다)
     $("#main").innerHTML = `<div id="flowmap"></div>`;
     if(window.Flowmap) Flowmap.mount($("#flowmap"), D); else $("#flowmap").textContent = "수급 지도는 공개판(사이트)에서만 볼 수 있습니다.";
+    return;
+  }
+  if(st.tab === "replay"){  // 장중 리플레이: static/js/replay.js가 그린다(공개판에만)
+    $("#main").innerHTML = `<div id="replay"></div>`;
+    if(window.Replay) Replay.mount($("#replay"), D); else $("#replay").textContent = "리플레이는 공개판(사이트)에서만 볼 수 있습니다.";
     return;
   }
   if(st.tab === "node"){  // 노드맵: static/js/nodemap.js가 그린다(공개판에만). 위의 산업·공정 필터를 같이 쓴다
@@ -419,7 +424,7 @@ function render(){
 }
 function go(tab, center){ location.hash = "#/" + tab + (center ? "/" + encodeURIComponent(center) : ""); }
 function fromHash(){
-  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|node)(?:\/(.+))?$/);
+  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|node|replay)(?:\/(.+))?$/);
   if(m){ st.tab = m[1]; if(m[2]){ const n = decodeURIComponent(m[2]); if(D.nodes[n]) st.center = n; } }
   if(!st.center) st.center = Object.keys(D.nodes).sort((a,b)=>degree(b)-degree(a))[0];
   render(); window.scrollTo(0,0);
