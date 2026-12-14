@@ -8,7 +8,7 @@ const W = 860, H = 500, PL = 46, PR = 18, PT = 22, PB = 34;
 const QUAD = {
   strong_in:  ["강하고 수급 붙음", "var(--green)"],
   weak_in:    ["약한데 수급 붙음", "var(--cyan)"],
-  strong_out: ["강한데 수급 빠짐", "var(--amber)"],
+  strong_out: ["강한데 수급 빠짐", "var(--orange)"],
   weak_out:   ["약하고 수급 빠짐", "var(--muted)"],
 };
 const SIG = {"신고가":"var(--red)", "급등":"var(--red)", "신저가":"var(--blue)", "급락":"var(--blue)"};

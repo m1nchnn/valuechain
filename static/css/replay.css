@@ -1,29 +1,29 @@
 /* 리플레이 탭 모양. 원본: 볼트 _system/tools/valuechain_replay.css (수급 지도·노드맵의 .fm-*·.nd-info를 같이 쓴다) */
 .rp-scrub{flex:1 1 180px;min-width:140px;accent-color:var(--amber)}
 .rp-line{fill:none;stroke-width:2;stroke-linejoin:round}
-.rp-line.dim{stroke:#444;stroke-width:1.2}
+.rp-line.dim{stroke:var(--edge);stroke-width:1.2}
 .rp-cur{stroke:var(--yellow);stroke-width:1;stroke-dasharray:3 3}
 .rp-inf{cursor:pointer}
 .rp-inf.dim{opacity:.3}
-.rp-il{font:10px var(--sans);fill:var(--muted);paint-order:stroke;stroke:#0b0b0b;stroke-width:3px}
+.rp-il{font:10px var(--sans);fill:var(--muted);paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 .rp-inf.on .rp-il,.rp-inf:hover .rp-il{fill:var(--yellow)}
 .rp-pin{cursor:pointer}
 .rp-pin.fut{opacity:.22}
 .rp-pin.on circle{stroke:var(--yellow);stroke-width:2}
-.rp-time{font:600 12px var(--mono);color:var(--yellow)}
+.rp-time{font:700 12.5px var(--sans);color:var(--amber)}
 .rp-spot{position:static;margin-top:6px}
 .rp-title{color:var(--text);font-weight:600;flex-basis:100%;text-decoration:none}
 .rp-title:hover{color:var(--cyan);text-decoration:underline}
 .rp-co{white-space:nowrap}
-.rp-list{margin-top:8px;border:1px solid var(--line);max-height:520px;overflow-y:auto}
-.rp-row{display:flex;gap:8px;align-items:center;padding:4px 8px;border-bottom:1px solid var(--line2);cursor:pointer}
-.rp-row:hover,.rp-row.on{background:#151515}
+.rp-list{margin-top:10px;border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);max-height:520px;overflow-y:auto}
+.rp-row{display:flex;gap:10px;align-items:center;padding:7px 14px;border-bottom:1px solid var(--line2);cursor:pointer}
+.rp-row:hover,.rp-row.on{background:var(--hover)}
 .rp-row.on .rp-t{color:var(--yellow)}
 .rp-row.hl{box-shadow:inset 3px 0 0 var(--yellow)}
 .rp-row.fut{opacity:.35}
 .rp-row .fm-qd{flex:none;margin:0}
 .rp-t{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rp-chip{flex:none;font:11px var(--sans);border:1px solid var(--line);padding:0 5px;color:var(--cyan)}
+.rp-chip{flex:none;font:500 11.5px var(--sans);border:1px solid var(--line);border-radius:6px;padding:0 6px;color:var(--text2)}
 .rp-r{flex:none;font:11px var(--mono);width:44px;text-align:right}
-.rp-div{padding:3px 8px;font:11px var(--mono);color:var(--muted);background:#101010;border-bottom:1px solid var(--line2)}
+.rp-div{padding:3px 8px;font:11px var(--mono);color:var(--muted);background:var(--panel2);border-bottom:1px solid var(--line2)}
 @media (max-width:700px){.rp-chip{display:none}}
