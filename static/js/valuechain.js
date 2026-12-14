@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141746").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141756").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -45,11 +45,12 @@ function evBadges(r){ return allEv(r).map(x => { const c = `class="badge e-${ev(
 function evcell(r){ return `<div class="badges">${evBadges(r)}</div>${dt(r)}`; }
 function evfull(r){ return allEv(r).map(x => `${badge(x.kind)} ${src(x)} ${dt(x)}`).join("<br>"); }
 // 관계 유형(직접 납품·간접 공급·파트너)과 진행 단계(납품 / 협의·평가 등)는 따로 표시한다
-function rank(r){ return r.stage ? 3 : r.type==="파트너" ? 2 : r.type==="간접" ? 1 : 0; }
+function rank(r){ return r.stage ? 3 : r.type==="파트너" || r.type==="과거" ? 2 : r.type==="간접" ? 1 : 0; }
 function rel(r){
-  const t = r.type==="파트너" ? `<span class="rt ptn" title="생태계·인증·제휴 관계입니다. 납품 거래로 확인된 것이 아닙니다">파트너</span>`
+  const t = r.type==="과거" ? `<span class="rt ptn" title="예전 거래입니다. 최근 보고서에서 거래가 끊긴 것으로 확인됐습니다">과거</span>`
+    : r.type==="파트너" ? `<span class="rt ptn" title="생태계·인증·제휴 관계입니다. 납품 거래로 확인된 것이 아닙니다">파트너</span>`
     : r.type==="간접" ? `<span class="rt ind" title="다른 회사를 거쳐 들어가는 간접 공급">간접</span>` : `<span class="rt" title="직접 납품">직접</span>`;
-  const g = r.stage ? `<span class="stg" title="개발·샘플·MOU 단계: 아직 거래가 아닙니다">${esc(r.stage)}</span>` : r.type==="파트너" ? "" : `<span class="rt ok">납품</span>`;
+  const g = r.stage ? `<span class="stg" title="개발·샘플·MOU 단계: 아직 거래가 아닙니다">${esc(r.stage)}</span>` : r.type==="파트너" || r.type==="과거" ? "" : `<span class="rt ok">납품</span>`;
   return `<div class="rel">${t}${g}</div>`;
 }
 function itemText(r){ return r.noitem ? "품목 미확인" : r.item; }
@@ -81,7 +82,7 @@ function peers(c){
 }
 
 function tally(rows){ const n = [0,0,0,0]; rows.forEach(r => n[rank(r)]++);
-  return `납품 ${n[0]}` + (n[1] ? ` · 간접 ${n[1]}` : "") + (n[2] ? ` · 파트너 ${n[2]}` : "") + (n[3] ? ` · 진행 중 ${n[3]}` : ""); }
+  return `납품 ${n[0]}` + (n[1] ? ` · 간접 ${n[1]}` : "") + (n[2] ? ` · 파트너·과거 ${n[2]}` : "") + (n[3] ? ` · 진행 중 ${n[3]}` : ""); }
 function hbar(v, max, soft){ return `<span class="bar-t"><span class="bar-f${soft ? " soft" : ""}" style="width:${Math.max(3, Math.min(100, v/max*100)).toFixed(0)}%"></span></span>`; }
 function exBar(r){  // 노출: 숫자 대신 막대로 비교한다. '매출 비중'만 진한 막대(같은 기준끼리 비교 가능), 나머지 기준은 옅은 막대
   if(!r.xb) return `<span class="nox" title="매출 비중은 공급계약 공시(계약 금액 ÷ 매출)나 사업보고서 주요 매출처에서만 계산합니다. 이 관계의 근거에는 금액·비중이 없습니다">비중 미확인 · 근거 ${esc(r.kind)}</span>`;
@@ -153,13 +154,13 @@ function ripple(target){
   // 1차 = target에 납품하는 회사. 2차 = 1차 회사에 납품하는 회사인데, 두 거래가 같은 사업으로 이어지는지를 같이 본다:
   //   link 0 = 근거에 최종 사용처로 target이 적혀 있음, 1 = 두 구간의 공정이 같음(경로는 미확인), 2 = 중간 회사만 같음(기타 거래처)
   const one = [], pend = [], seen = new Set([target]);
-  for(const r of D.rows.filter(x => x.c===target && procOk(x)).sort(byStrength("s"))){
+  for(const r of D.rows.filter(x => x.c===target && procOk(x) && x.type!=="과거").sort(byStrength("s"))){
     if(r.stage){ pend.push(r); continue; }
     if(seen.has(r.s)) continue; seen.add(r.s); one.push(r);
   }
   const best = {}, cmp = byStrength("s");
   for(const via of one) for(const r of IDX.s[via.s] || []){
-    if(r.stage || seen.has(r.s)) continue;
+    if(r.stage || r.type==="과거" || seen.has(r.s)) continue;
     const link = r.end.includes(target) ? 0 : r.proc.some(p => p !== "기타" && via.proc.includes(p)) ? 1 : 2, o = best[r.s];
     if(!o || link < o.link || (link === o.link && cmp(r, o.r) < 0)) best[r.s] = {r, via, link};
   }
@@ -254,7 +255,7 @@ function viewList(){
   const stages = [...new Set(D.rows.map(r => r.stage).filter(Boolean))];
   const sel = (k, label, opts) => `<select data-lf="${k}"><option value="">${label}: 전체</option>${opts.map(o => { const [v, t] = Array.isArray(o) ? o : [o, o]; return `<option value="${esc(v)}" ${f[k]===v?"selected":""}>${esc(t)}</option>`; }).join("")}</select>`;
   return `<div class="bar" style="padding:0 0 10px;border:0"><input class="filter" id="lq" placeholder="검색: 기업·품목·출처" value="${esc(st.listq)}">
-      ${sel("kind","출처",kinds)}${sel("stage","거래 단계",["납품","진행 중"].concat(stages))}${sel("type","관계 유형",["직접","간접","파트너"])}${sel("item","품목",[["확인","품목 확인"],["미확인","품목 미확인"]])}
+      ${sel("kind","출처",kinds)}${sel("stage","거래 단계",["납품","진행 중"].concat(stages))}${sel("type","관계 유형",["직접","간접","파트너","과거"])}${sel("item","품목",[["확인","품목 확인"],["미확인","품목 미확인"]])}
       ${sel("news","근거 누적",[["new","기사로 먼저 찾은 관계"],["add","기사로 보강한 관계"],["multi","근거 2건 이상"]])}</div>
     <section class="pane"><h3>전체 관계 <span>ALL · ${rows.length} (${tally(rows)})</span></h3><div class="scroll"><table class="cards">
     <thead><tr><th>공급사</th><th>→ 고객사</th><th>품목</th><th>공정</th><th>노출</th><th>근거</th></tr></thead><tbody>
