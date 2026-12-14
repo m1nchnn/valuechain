@@ -174,6 +174,12 @@ details.other summary{cursor:pointer;color:var(--amber);font:600 13px var(--sans
 label.lbl{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
 /* 공급망 화면: 요약 카드 → 공급사·고객사 두 칸 */
 .splc{display:block}
+.trail{display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:1680px;margin:12px auto 0;padding:0 24px;font-size:12.5px;color:var(--muted)}
+.trail span{margin:0 2px 0 8px;font-weight:700}
+.trail [data-back]{font-weight:800;color:var(--text)}
+.about{margin-top:10px;max-width:760px;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted);line-height:1.55}
+.about b{font:700 15px/1.5 var(--sans);color:var(--text)}
+.warn{margin-bottom:12px;padding:10px 16px;border-radius:12px;background:color-mix(in srgb,var(--orange) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--orange) 40%,var(--panel));font:600 13px var(--sans);color:var(--text)}
 .sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
 .sides.one{grid-template-columns:1fr}
 .chead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}

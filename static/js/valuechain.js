@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141606").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141608").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -14,7 +14,7 @@ const GROUPS = [
     ["ripple","파급","한 회사에 일이 생기면 영향받는 종목을 차수별로 봅니다."],["matrix","매트릭스","공급사와 주요 고객사를 표로 놓고 겹치는 고객을 봅니다."],
     ["list","전체 관계","관계표 전체를 검색하고 걸러 봅니다."]]]];
 const groupOf = t => GROUPS.find(g => g[2].some(x => x[0] === t)) || GROUPS[3];
-const st = {tab:window.Flowmap ? "flow" : "splc", center:null, inds:new Set(), procs:new Set(), listq:"", sortx:false, rows:new Set(), more:new Set(), fopen:false, mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
+const st = {tab:window.Flowmap ? "flow" : "splc", center:null, inds:new Set(), procs:new Set(), listq:"", sortx:false, rows:new Set(), more:new Set(), fopen:false, hist:(() => { try{ return JSON.parse(localStorage.getItem("vc-hist")) || []; }catch(e){ return []; } })(), mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
 const IDX = {s:{}, c:{}};  // IDX.s[회사] = 그 회사의 공급사 줄, IDX.c[회사] = 그 회사의 고객사 줄
 for(const r of D.rows){ (IDX.s[r.c] = IDX.s[r.c] || []).push(r); (IDX.c[r.s] = IDX.c[r.s] || []).push(r); }
 // 근거 종류 → [색 묶음, 강도 순서(작을수록 단단함)]
@@ -88,6 +88,15 @@ function exBar(r){  // 노출: 숫자 대신 막대로 비교한다. '매출 비
   const share = r.xb === "매출 비중";
   return `<div class="xrow" title="${esc(r.expo)}">${hbar(r.xv||0, 60, !share)}<span class="ex">${esc(r.xt)}</span>${share ? "" : `<span class="xb">${esc(r.xb)}</span>`}</div>`;
 }
+function about(c, v){  // 뭐 하는 회사인지: KRX 상장법인 목록의 주요제품·업종, 없으면 관계표의 납품 품목
+  const items = [...new Set(D.rows.filter(r => r.s === c && !r.noitem && !r.stage).map(r => r.item))].slice(0, 3);
+  if(!v.prod && !v.biz && !items.length) return "";
+  return `<div class="about">${v.prod ? `<b>${esc(v.prod)}</b>` : ""}${v.biz ? `<span>${esc(v.biz)}</span>` : ""}${items.length ? `<span>관계표의 납품 품목: ${esc(items.join(" · "))}</span>` : ""}</div>`;
+}
+function trail(){  // 뒤로 가기 + 최근 본 기업
+  const h = st.hist.filter(n => n !== st.center && D.nodes[n]).slice(0, 7);
+  return `<div class="trail"><button class="chip" data-back="1">← 뒤로</button>${h.length ? `<span>최근 본 기업</span>` + h.map(n => `<button class="chip" data-c="${esc(n)}">${esc(n)}</button>`).join("") : ""}</div>`;
+}
 function viewSPLC(){
   const c = st.center, v = D.nodes[c]||{};
   // 노출 정렬: 고객 한 곳의 매출 비중으로 비교할 수 있는 값(기준 '매출 비중')만 같은 기준으로 줄 세운다
@@ -118,10 +127,11 @@ function viewSPLC(){
     return `<div class="sum"><h4>${title}</h4>${d.map(([g,n]) => `<div class="srow"><span class="sn">${esc(g)}</span>${hbar(n, d[0][1], true)}<b>${n}곳</b></div>`).join("")}</div>`; };
   const pr = peers(c), n = rows => rows.filter(r => rank(r) < 2).length, w = rows => rows.length - n(rows);
   const tile = (num, label, extra) => `<div><b>${num}</b><span>${label}${extra ? ` <small>+${extra} 파트너·진행</small>` : ""}</span></div>`;
-  return `<div class="splc">
+  const hid = D.rows.filter(r => r.c===c || r.s===c).length - sup.length - cus.length;
+  return `<div class="splc">${hid ? `<div class="warn">산업·공정 필터 때문에 관계 ${hid}건이 가려져 있습니다. <button class="lnk" data-clearf="1">필터 풀기</button></div>` : ""}
     <section class="center">
       <div class="chead"><div><div class="nm">${esc(c)}</div>
-        <div class="cd">${v.ticker?esc(v.ticker)+(v.market?" · "+esc(v.market):""):"비상장·해외"}</div>${v.sector?`<div class="sect">${esc(v.sector)}</div>`:""}</div>
+        <div class="cd">${v.ticker?esc(v.ticker)+(v.market?" · "+esc(v.market):""):"비상장·해외"}</div>${v.sector?`<div class="sect">${esc(v.sector)}</div>`:""}${about(c, v)}</div>
         <div class="tiles">${tile(n(sup), "공급사", w(sup))}${tile(n(cus), "고객사", w(cus))}${v.mcap ? tile(cap(v.mcap), "시가총액") : ""}</div></div>
       <div class="sums">${mini("매출 비중이 큰 고객", share(cus), "c")}${mini("이 회사에 많이 기대는 공급사", share(sup), "s")}${dist("공급사 공정 분포", sup) || dist("고객사 분포", cus)}</div>
       <div class="kv"></div>
@@ -432,6 +442,8 @@ function render(){
   document.querySelectorAll("#ibar .chip").forEach(b => b.classList.toggle("on", st.inds.has(b.dataset.i)));
   const canF = G[0] === "vc" || st.tab === "node", nF = st.inds.size + st.procs.size;
   $("#ibar").style.display = $("#pbar").style.display = canF && st.fopen ? "" : "none";  // 산업·공정 필터는 밸류체인과 수주 흐름에서만
+  if(G[0] === "vc" && st.center && st.hist[0] !== st.center){ st.hist = [st.center, ...st.hist.filter(n => n !== st.center)].slice(0, 12); try{ localStorage.setItem("vc-hist", JSON.stringify(st.hist)); }catch(e){} }
+  $("#trail").innerHTML = G[0] === "vc" ? trail() : "";
   $("#hero").innerHTML = `<div><span class="tag">${G[1]}</span><h1>${T[1]}</h1>${canF ? `<button class="fbtn${nF ? " on" : ""}">산업·공정 필터${nF ? ` · ${[...st.inds, ...st.procs].map(esc).join(", ")}` : ""} ${st.fopen ? "▴" : "▾"}</button>` : ""}<p>${T[2]}</p></div>`;
   if(st.tab === "flow" || st.tab === "lead" || st.tab === "odd"){  // 수급 지도: static/js/flowmap.js가 그린다(공개판에만 있다)
     $("#main").innerHTML = `<div id="flowmap"></div>`;
@@ -472,6 +484,8 @@ document.addEventListener("click", e => {
   const g = e.target.closest(".navb"); if(g){ go(GROUPS.find(x => x[0] === g.dataset.g)[2][0][0], st.center); return; }
   const x = e.target.closest("[data-sx]"); if(x){ st.sortx = !st.sortx; render(); return; }
   const tg = (set, k) => { set.has(k) ? set.delete(k) : set.add(k); render(); };
+  if(e.target.closest("[data-back]")){ history.length > 1 ? history.back() : go("splc"); return; }
+  if(e.target.closest("[data-clearf]")){ st.inds.clear(); st.procs.clear(); document.querySelectorAll("#ibar .chip.on,#pbar .chip.on").forEach(x => x.classList.remove("on")); render(); return; }
   const mo = e.target.closest("[data-more]"); if(mo){ tg(st.more, mo.dataset.more); return; }
   const rw = e.target.closest("[data-row]"); if(rw && !e.target.closest("a")){ tg(st.rows, rw.dataset.row); return; }
   if(e.target.closest(".fbtn")){ st.fopen = !st.fopen; render(); return; }
