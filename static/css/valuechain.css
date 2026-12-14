@@ -179,6 +179,9 @@ label.lbl{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
 .trail [data-back]{font-weight:800;color:var(--text)}
 .about{margin-top:10px;max-width:760px;display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--muted);line-height:1.55}
 .about b{font:700 15px/1.5 var(--sans);color:var(--text)}
+.nox{font:500 11.5px var(--sans);color:var(--muted);white-space:nowrap}
+tr.grp.buy td{border-top:2px solid var(--line)}
+tr.grp.buy span{white-space:normal}
 .warn{margin-bottom:12px;padding:10px 16px;border-radius:12px;background:color-mix(in srgb,var(--orange) 10%,var(--panel));border:1px solid color-mix(in srgb,var(--orange) 40%,var(--panel));font:600 13px var(--sans);color:var(--text)}
 .sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
 .sides.one{grid-template-columns:1fr}

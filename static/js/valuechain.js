@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141608").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141632").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -84,15 +84,18 @@ function tally(rows){ const n = [0,0,0,0]; rows.forEach(r => n[rank(r)]++);
   return `납품 ${n[0]}` + (n[1] ? ` · 간접 ${n[1]}` : "") + (n[2] ? ` · 파트너 ${n[2]}` : "") + (n[3] ? ` · 진행 중 ${n[3]}` : ""); }
 function hbar(v, max, soft){ return `<span class="bar-t"><span class="bar-f${soft ? " soft" : ""}" style="width:${Math.max(3, Math.min(100, v/max*100)).toFixed(0)}%"></span></span>`; }
 function exBar(r){  // 노출: 숫자 대신 막대로 비교한다. '매출 비중'만 진한 막대(같은 기준끼리 비교 가능), 나머지 기준은 옅은 막대
-  if(!r.xb) return "";
+  if(!r.xb) return `<span class="nox" title="매출 비중은 공급계약 공시(계약 금액 ÷ 매출)나 사업보고서 주요 매출처에서만 계산합니다. 이 관계의 근거에는 금액·비중이 없습니다">비중 미확인 · 근거 ${esc(r.kind)}</span>`;
   const share = r.xb === "매출 비중";
   return `<div class="xrow" title="${esc(r.expo)}">${hbar(r.xv||0, 60, !share)}<span class="ex">${esc(r.xt)}</span>${share ? "" : `<span class="xb">${esc(r.xb)}</span>`}</div>`;
 }
 function about(c, v){  // 뭐 하는 회사인지: KRX 상장법인 목록의 주요제품·업종, 없으면 관계표의 납품 품목
   const items = [...new Set(D.rows.filter(r => r.s === c && !r.noitem && !r.stage).map(r => r.item))].slice(0, 3);
   if(!v.prod && !v.biz && !items.length) return "";
-  return `<div class="about">${v.prod ? `<b>${esc(v.prod)}</b>` : ""}${v.biz ? `<span>${esc(v.biz)}</span>` : ""}${items.length ? `<span>관계표의 납품 품목: ${esc(items.join(" · "))}</span>` : ""}</div>`;
+  // 위키에 적어 둔 설명(sector)이 있으면 그것이 소개다. 없을 때만 KRX 주요제품을 쓰고, 업종은 '분류'라고 밝혀 작게 둔다
+  return `<div class="about">${v.sector ? "" : (v.prod ? `<b>${esc(v.prod)}</b>` : "") + (v.biz ? `<span>KRX 업종 분류: ${esc(v.biz)}</span>` : "")}${items.length ? `<span>관계표의 납품 품목: ${esc(items.join(" · "))}</span>` : ""}</div>`;
 }
+const BUY = "이 회사 제품을 사다 쓰는 곳";
+function isBuyer(r){ return (r.src||"").includes("주요 매입처"); }
 function trail(){  // 뒤로 가기 + 최근 본 기업
   const h = st.hist.filter(n => n !== st.center && D.nodes[n]).slice(0, 7);
   return `<div class="trail"><button class="chip" data-back="1">← 뒤로</button>${h.length ? `<span>최근 본 기업</span>` + h.map(n => `<button class="chip" data-c="${esc(n)}">${esc(n)}</button>`).join("") : ""}</div>`;
@@ -113,9 +116,13 @@ function viewSPLC(){
     if(!rows.length) return `<section class="pane" id="p-${who}"><h3>${title}</h3><div class="empty">관계표에 없음</div></section>`;
     const m = {}; rows.forEach(r => (m[r.proc[0]||"기타"] = m[r.proc[0]||"기타"] || []).push(r));
     let gl = Object.entries(m).sort((a,b) => b[1].length-a[1].length);
-    const flat = gl.length < 2 || rows.length <= 8; if(flat) gl = [["", rows]];
+    // 고객사 칸: 상대 회사가 자기 보고서의 '주요 매입처'로 이 회사를 적은 관계는 수요처가 아니라 이 회사 물건을 사다 쓰는 곳(유통·파운드리 이용)이다
+    const buy = who === "c" ? rows.filter(isBuyer).sort((a,b) => mc(b.c)-mc(a.c)) : [], main = buy.length ? rows.filter(r => !isBuyer(r)) : rows;
+    const flat = !buy.length && (gl.length < 2 || rows.length <= 8); if(flat) gl = [["", rows]];
+    if(buy.length){ const m2 = {}; main.forEach(r => (m2[r.proc[0]||"기타"] = m2[r.proc[0]||"기타"] || []).push(r));
+      gl = (main.length > 8 && Object.keys(m2).length > 1 ? Object.entries(m2).sort((a,b) => b[1].length-a[1].length) : main.length ? [["주요 수요처", main]] : []).concat([[BUY, buy]]); }
     const body = gl.map(([g, list]) => { const key = who+"|"+g, all = flat || st.more.has(key);
-      return (g ? `<tr class="grp"><td colspan="5"><b>${esc(g)}</b><span>${list.length}곳</span></td></tr>` : "") + (all ? list : list.slice(0,5)).map(r => line(r, who)).join("")
+      return (g ? `<tr class="grp${g === BUY ? " buy" : ""}"><td colspan="5"><b>${esc(g)}</b><span>${list.length}곳${g === BUY ? " · 상대 회사가 자기 보고서에 이 회사를 '주요 매입처'로 적은 관계입니다. 이 회사의 원재료·제품을 받아 쓰거나 되파는 쪽이라, 이 회사 실적을 좌우하는 수요처와는 구분합니다" : ""}</span></td></tr>` : "") + (all ? list : list.slice(0,5)).map(r => line(r, who)).join("")
         + (!flat && list.length > 5 ? `<tr class="more"><td colspan="5"><button class="lnk" data-more="${esc(key)}">${all ? "접기 ▴" : `＋ ${list.length-5}곳 더 보기`}</button></td></tr>` : ""); }).join("");
     return `<section class="pane" id="p-${who}"><h3>${title} <span>${tally(rows)} · <button class="lnk" data-sx="1" title="'매출 비중'(그 고객 한 곳이 공급사 매출에서 차지하는 비율)이 큰 순서로 위에 모읍니다. 최대 계약/매출 등 다른 기준 값은 순서를 매기지 않습니다">${st.sortx ? "매출 비중순 ✓" : "매출 비중순으로"}</button></span></h3>
       <div class="scroll"><table class="sp"><tbody>${body}</tbody></table></div></section>`; };
@@ -132,7 +139,7 @@ function viewSPLC(){
     <section class="center">
       <div class="chead"><div><div class="nm">${esc(c)}</div>
         <div class="cd">${v.ticker?esc(v.ticker)+(v.market?" · "+esc(v.market):""):"비상장·해외"}</div>${v.sector?`<div class="sect">${esc(v.sector)}</div>`:""}${about(c, v)}</div>
-        <div class="tiles">${tile(n(sup), "공급사", w(sup))}${tile(n(cus), "고객사", w(cus))}${v.mcap ? tile(cap(v.mcap), "시가총액") : ""}</div></div>
+        <div class="tiles">${tile(n(sup), "공급사", w(sup))}${tile(n(cus.filter(r => !isBuyer(r))), "고객사", w(cus))}${v.mcap ? tile(cap(v.mcap), "시가총액") : ""}</div></div>
       <div class="sums">${mini("매출 비중이 큰 고객", share(cus), "c")}${mini("이 회사에 많이 기대는 공급사", share(sup), "s")}${dist("공급사 공정 분포", sup) || dist("고객사 분포", cus)}</div>
       <div class="kv"></div>
       <p class="note"><a href="#/map/${encodeURIComponent(c)}">▶ 지도로 펼쳐 보기</a> · <a href="#/ripple/${encodeURIComponent(c)}">▶ 파급 종목 보기</a></p>
