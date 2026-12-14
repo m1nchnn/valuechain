@@ -1,12 +1,18 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141549").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141553").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
 // 큰 메뉴: 홈(수급 지도) · 시장 · 발굴 · 밸류체인. 수급 지도·리플레이·발굴 화면은 공개판에만 있어 PC판은 공급망에서 시작한다
-const GROUPS = [["home","홈",[["flow","수급 지도"]]], ["market","시장",[["replay","장중 리플레이"]]],
-  ["find","발굴",[["lead","고객사 선행"],["odd","특이 종목"],["node","수주 흐름"]]],
-  ["vc","밸류체인",[["splc","공급망"],["map","지도"],["ripple","파급"],["matrix","매트릭스"],["list","전체 관계"]]]];
+const GROUPS = [
+  ["home","홈",[["flow","수급 지도","어느 산업·공정 묶음에 돈이 붙고 있는지 한눈에 봅니다. 오른쪽일수록 시장보다 강하고, 위쪽일수록 오르는 날에 거래대금이 붙습니다."]]],
+  ["market","시장",[["replay","장중 리플레이","그날 지수 움직임 위에 증권 속보를 시각대로 찍어 다시 돌려 봅니다."]]],
+  ["find","발굴",[["lead","고객사 선행","고객사가 먼저 강해졌는데 아직 뒤처져 있는 공급사를 찾습니다."],
+    ["odd","특이 종목","신고가·급등·거래대금 급증 종목과 그 종목이 누구에게 납품하는지 봅니다."],
+    ["node","수주 흐름","최근 수주·뉴스가 어느 고객사에 몰렸고, 그 뒤 공급사 주가가 어떻게 움직였는지 봅니다."]]],
+  ["vc","밸류체인",[["splc","공급망","회사 하나의 공급사와 고객사를 양옆에 펼쳐 봅니다."],["map","지도","공급망을 여러 단계로 펼친 지도입니다."],
+    ["ripple","파급","한 회사에 일이 생기면 영향받는 종목을 차수별로 봅니다."],["matrix","매트릭스","공급사와 주요 고객사를 표로 놓고 겹치는 고객을 봅니다."],
+    ["list","전체 관계","관계표 전체를 검색하고 걸러 봅니다."]]]];
 const groupOf = t => GROUPS.find(g => g[2].some(x => x[0] === t)) || GROUPS[3];
 const st = {tab:window.Flowmap ? "flow" : "splc", center:null, inds:new Set(), procs:new Set(), listq:"", sortx:false, mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
 const IDX = {s:{}, c:{}};  // IDX.s[회사] = 그 회사의 공급사 줄, IDX.c[회사] = 그 회사의 고객사 줄
@@ -402,6 +408,8 @@ function render(){
   $("#nav").innerHTML = GROUPS.map(g => `<button class="navb${g === G ? " on" : ""}" data-g="${g[0]}">${g[1]}</button>`).join("");
   $("#tabs").innerHTML = G[2].map(([k, l]) => `<button class="tab${k === st.tab ? " on" : ""}" data-t="${k}">${l}</button>`).join("");
   $("#tabs").style.display = G[2].length > 1 ? "" : "none";
+  const T = G[2].find(x => x[0] === st.tab);
+  $("#hero").innerHTML = `<div><span class="tag">${G[1]}</span><h1>${T[1]}</h1><p>${T[2]}</p></div>`;
   document.querySelectorAll("#pbar .chip").forEach(b => b.classList.toggle("on", st.procs.has(b.dataset.p)));
   document.querySelectorAll("#ibar .chip").forEach(b => b.classList.toggle("on", st.inds.has(b.dataset.i)));
   $("#ibar").style.display = $("#pbar").style.display = G[0] === "vc" || st.tab === "node" ? "" : "none";  // 산업·공정 필터는 밸류체인과 수주 흐름에서만

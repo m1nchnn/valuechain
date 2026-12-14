@@ -89,7 +89,7 @@ function list(){
 function body(){
   const d = day(), I = d.idx[st.ix], cur = I.s.filter(p => p[0] <= st.pm).pop() || [OPEN, I.base, 0];
   const past = d.events.filter(e => shown(e) && e.m <= st.pm), n = k => past.filter(e => e.d === k).length;
-  return `<div class="fm-cnt"><span class="rp-time">${hm(st.pm)}</span><span>${st.ix === "kospi" ? "코스피" : "코스닥"} <b>${cur[1].toLocaleString("ko-KR", {maximumFractionDigits:2})}</b> <b style="color:${col(cur[2])}">${sg(cur[2])}%</b></span>`
+  return `<div class="rp-kpi"><span class="rp-time">${hm(st.pm)}</span><span><b>${st.ix === "kospi" ? "코스피" : "코스닥"}</b> <span class="rp-big">${cur[1].toLocaleString("ko-KR", {maximumFractionDigits:2})}</span> <span class="rp-pct" style="color:${col(cur[2])}">${sg(cur[2])}%</span></span>`
     + `<span>지금까지 뉴스 <b>${past.length}</b>건 · 호재 어조 <b style="color:var(--red)">${n("up")}</b> · 악재 어조 <b style="color:var(--blue)">${n("down")}</b></span>`
     + `<span>종가 ${sg(I.pct)}% · 속보 ${d.raw}건에서 ${d.events.length}건 추림</span></div>`
     + chart() + `<div class="nd-info rp-spot">${spot()}</div>` + list();

@@ -1,22 +1,22 @@
 /* 수급 지도 탭 모양. 원본: 볼트 _system/tools/valuechain_flowmap.css */
 .fm-head{display:flex;gap:6px 8px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
-.fm-ttl{font:800 18px var(--sans);color:var(--text);letter-spacing:-.3px;margin-right:6px}
+.fm-ttl{display:none}
 .fm-meta{color:var(--muted);font:12px var(--mono);margin-right:6px}
 .fm-day{font:600 12px var(--mono);color:var(--on-text);background:var(--on);padding:2px 10px;border-radius:999px}
 .fm-help{border:1px solid var(--line);background:var(--panel);padding:12px 16px;margin-bottom:10px;color:var(--text2);line-height:1.8;border-radius:var(--r)}
 .fm-help b{color:var(--amber);margin-right:4px}
 .fm-cnt{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-bottom:6px}
-.fm-cnt b{color:var(--text)}
+.fm-cnt b{color:var(--text);font-weight:800}
 .fm-qd{display:inline-block;width:8px;height:8px;border-radius:50%;margin:0 5px 0 0;vertical-align:middle}
 .fm-svg{display:block;width:100%;max-width:1100px;height:auto;border:1px solid var(--line);background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow)}
 .fm-plot{fill:none}
 .fm-qbg{fill-opacity:.05}
-.fm-qp{display:inline-block;font:600 12px var(--sans);padding:1px 9px;border-radius:999px;background:color-mix(in srgb,currentColor 11%,transparent)}
+.fm-qp{display:inline-block;font:700 12px var(--sans);padding:1px 9px;border-radius:999px;background:color-mix(in srgb,currentColor 11%,transparent)}
 .fm-grid{stroke:var(--line2);stroke-width:1}
 .fm-axis{stroke:var(--muted);stroke-width:1}
 .fm-tick{fill:var(--muted);font:10px var(--mono)}
 .fm-axl{fill:var(--muted);font:11px var(--sans)}
-.fm-q{font:600 12px var(--sans);opacity:.85}
+.fm-q{font:800 13px var(--sans);opacity:.9}
 .fm-b{cursor:pointer;outline:none}
 .fm-dot{fill-opacity:.6;stroke:var(--panel);stroke-width:1}
 .fm-b:hover .fm-dot,.fm-b:focus-visible .fm-dot,.fm-b.on .fm-dot{fill-opacity:.95}
@@ -26,13 +26,13 @@
 .fm-b.on .fm-trail{stroke-width:2;stroke-opacity:1}
 .fm-ring{fill:none;stroke-width:1.5}
 .fm-b.dim{opacity:.18}
-.fm-lb{fill:var(--text);font:11px var(--sans);pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
+.fm-lb{fill:var(--text);font:600 11.5px var(--sans);pointer-events:none;paint-order:stroke;stroke:var(--panel);stroke-width:3px}
 .fm-lb.dim{opacity:.25}
 .fm-lb.on{font-weight:700;fill:var(--yellow)}
 .fm-detail{margin:10px 0 14px}
 .fm-hint{color:var(--muted);margin:6px 0}
 .fm-dh{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--amber-dim);margin-bottom:4px}
-.fm-dh b{font-size:15px;color:var(--yellow);margin-right:4px}
+.fm-dh b{font:800 20px var(--sans);letter-spacing:-.4px;color:var(--text);margin-right:6px}
 .fm-t{margin-top:6px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);border-collapse:separate;border-spacing:0;overflow:hidden}
 .fm-sub{border:0;box-shadow:none;border-radius:0;background:transparent}
 .fm-t th{font:11px var(--mono);color:var(--muted);text-align:left;padding:4px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -45,8 +45,8 @@
 .fm-co{color:var(--cyan);cursor:pointer}
 .fm-co:hover{text-decoration:underline}
 .fm-code,.fm-mut{color:var(--muted);font:11px var(--mono)}
-.fm-up{color:var(--red)}
-.fm-dn{color:var(--blue)}
+.fm-up{color:var(--red);font-weight:700}
+.fm-dn{color:var(--blue);font-weight:700}
 .fm-mini{width:6px;height:6px;margin-right:4px;cursor:help}
 .fm-mini.sig{outline:1px solid var(--text);outline-offset:1px}
 .fm-subrow>td{padding:0 0 10px 20px;background:var(--panel2);white-space:normal}
@@ -57,3 +57,13 @@ div.fm-kv.fm-mut{display:block;text-align:right}
 @media (max-width:700px){
   .fm-t:not(.cards){display:block;overflow-x:auto}
 }
+.fm-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.fm-stat{background:linear-gradient(135deg,color-mix(in srgb,var(--c) 10%,var(--panel)),var(--panel) 65%);border:1px solid var(--line);border-left:4px solid var(--c);border-radius:var(--r);box-shadow:var(--shadow);padding:10px 14px;display:flex;align-items:baseline;gap:10px}
+.fm-stat b{font:800 28px/1 var(--sans);color:var(--c);letter-spacing:-1px}
+.fm-stat span{font:700 13px var(--sans);color:var(--text)}
+.fm-stat small{display:block;font:400 11.5px var(--sans);color:var(--muted)}
+.fm-t td:first-child b,.fm-t td:first-child .fm-co{font-weight:800}
+.fm-co{font-weight:700}
+.fm-t th{font-weight:700}
+.fm-hint{font-size:12.5px;line-height:1.7}
+@media (max-width:700px){.fm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

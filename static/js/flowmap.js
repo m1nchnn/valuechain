@@ -11,6 +11,7 @@ const QUAD = {
   strong_out: ["강한데 수급 빠짐", "var(--orange)"],
   weak_out:   ["약하고 수급 빠짐", "var(--muted)"],
 };
+const QDESC = {strong_in:"주도: 오르면서 돈이 붙는 묶음", weak_in:"바닥 신호: 덜 올랐는데 돈이 붙음", strong_out:"과열 주의: 올랐는데 돈이 빠짐", weak_out:"소외: 약하고 돈도 빠짐"};
 const SIG = {"신고가":"var(--red)", "급등":"var(--red)", "신저가":"var(--blue)", "급락":"var(--blue)"};
 const VER = ((document.currentScript || {}).src || "").split("?v=")[1] || "";  // 옛 데이터 파일을 쓰지 않게 주소에 붙인다
 const st = {data:null, err:"", sel:null, day:null, timer:null, sort:"x", help:false, semi:"all", el:null, D:null, view:"map", lead:null, odd:"all"};
@@ -198,7 +199,7 @@ function draw(){
       + `<b>가로</b> 최근 60거래일 수익률이 코스피보다 얼마나 높은가(%p). 오른쪽일수록 주도, 왼쪽일수록 소외.<br>`
       + `<b>세로</b> 최근 20거래일 동안 오른 날 거래대금에서 내린 날 거래대금을 뺀 값을 1년 평균 거래대금으로 나눈 것. 위쪽일수록 오르는 날에 돈이 붙습니다. 외국인·기관 순매수는 아닙니다.<br>`
       + `<b>원 크기</b> 최근 5거래일 거래대금 ÷ 1년 평균. <b>꼬리</b> 최근 3거래일 이동. <b>테두리</b> 5거래일 안에 1년 신고가·신저가, 또는 코스피 대비 8%p 이상 급등·급락.</div>` : "")
-    + `<div class="fm-cnt">${Object.keys(QUAD).map(q => `<span><span class="fm-qd" style="background:${QUAD[q][1]}"></span>${QUAD[q][0]} <b>${cnt[q] || 0}</b></span>`).join("")}</div>`
+    + `<div class="fm-stats">${Object.keys(QUAD).map(q => `<div class="fm-stat" style="--c:${QUAD[q][1]}"><b>${cnt[q] || 0}</b><span>${QUAD[q][0]}<small>${QDESC[q]}</small></span></div>`).join("")}</div>`
     + (() => { const r = themes().slice().sort((a, b) => b.y - a.y), f = t => `<b data-fm="${esc(t.id)}">${esc(t.id)}</b> <span class="${cls(t.y)}">${sg(t.y)}</span>`;
         return `<div class="fm-race"><span>20일 수급 BEST</span>${r.slice(0, 5).map(f).join(" · ")}<span>WORST</span>${r.slice(-5).reverse().map(f).join(" · ")}</div>`; })()
     + chart() + `<div class="fm-detail">${detail()}</div>` + table();
