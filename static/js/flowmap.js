@@ -1,5 +1,7 @@
 /* 수급 지도 탭. 원본: 볼트 _system/tools/valuechain_flowmap.js (사이트 폴더의 파일은 복사본이라 고치지 않는다)
-   data/flowmap.json(flowmap.py가 만든다)을 받아 그린다. valuechain.js가 탭을 열 때 Flowmap.mount(칸, D)를 부른다. */
+   data/flowmap.json(flowmap.py가 만든다)을 받아 그린다. valuechain.js가 탭을 열 때 Flowmap.mount(칸, D)를 부른다.
+   화면 셋: 지도(묶음별 강도×수급) · 고객사 선행(강한 고객사에 납품하는데 뒤처진 공급사) · 특이 종목(신고가·급등·거래대금 급증).
+   다른 탭에서는 Flowmap.decorate(칸, D, 중심 회사)가 회사 이름 옆에 수급 점을, 공급망 탭 가운데에 수급 줄을 붙인다. */
 (function(){
 "use strict";
 const W = 860, H = 500, PL = 46, PR = 18, PT = 22, PB = 34;
@@ -11,11 +13,25 @@ const QUAD = {
 };
 const SIG = {"신고가":"var(--red)", "급등":"var(--red)", "신저가":"var(--blue)", "급락":"var(--blue)"};
 const VER = ((document.currentScript || {}).src || "").split("?v=")[1] || "";  // 옛 데이터 파일을 쓰지 않게 주소에 붙인다
-const st = {data:null, err:"", sel:null, day:null, timer:null, sort:"x", help:false, semi:"all", el:null};
+const st = {data:null, err:"", sel:null, day:null, timer:null, sort:"x", help:false, semi:"all", el:null, D:null, view:"map", lead:null, odd:"all"};
+const LEAD = {rs:10, gap:15}, VOL = 3;   // 고객사 선행: 고객사 강도 하한·공급사와의 격차(%p). 특이 종목: 거래대금 배수
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const sg = (v, d=1) => v == null ? "—" : (v > 0 ? "+" : "") + v.toFixed(d);
 const cls = v => v == null || v === 0 ? "" : v > 0 ? "fm-up" : "fm-dn";
 const won = m => m >= 10000 ? (m/10000).toFixed(1) + "조" : m.toLocaleString("ko-KR") + "억";
+
+// 종목 값: flowmap.json의 stocks[회사] 배열을 이름 붙여 꺼낸다
+const SF = ["m","r5","r20","r60","rs","f","v","up","sig"], sc = new Map();
+function S(n){
+  if(sc.has(n)) return sc.get(n);
+  const a = st.data && st.data.stocks && st.data.stocks[n], o = a ? Object.fromEntries(SF.map((k, i) => [k, a[i]])) : null;
+  if(st.data) sc.set(n, o);
+  return o;
+}
+const quadOf = s => ((s.rs || 0) >= 0 ? "strong" : "weak") + ((s.f || 0) >= 0 ? "_in" : "_out");
+const sigB = g => g ? ` <span class="fm-sig" style="color:${SIG[g]};border-color:${SIG[g]}">${g}</span>` : "";
+const coL = n => `<span class="fm-co" data-c="${esc(n)}" title="공급망 보기">${esc(n)}</span>`;
+const pct = v => `<td class="num ${cls(v)}">${sg(v)}%</td>`;
 
 function load(){
   if(st.data || st.err) return Promise.resolve();
@@ -109,13 +125,69 @@ function detail(){
     + `</tbody></table>`;
 }
 
+// 고객사 선행: 강하고 수급 붙는 상장 고객사 → 그 회사에 납품하는데 강도가 뒤처진 상장 공급사
+let leadCache = null;
+function leads(){
+  if(leadCache) return leadCache;
+  const out = {};
+  for(const r of st.D.rows){
+    if(r.type === "간접") continue;
+    const c = S(r.c), s = S(r.s);
+    if(!c || !s || c.rs == null || s.rs == null || c.f == null || !(c.rs >= LEAD.rs && c.f > 0)) continue;
+    const o = out[r.c] || (out[r.c] = {n:r.c, c, all:new Set(), sup:{}});
+    o.all.add(r.s);
+    if(c.rs - s.rs >= LEAD.gap && !o.sup[r.s]) o.sup[r.s] = {r, s, gap:c.rs - s.rs, on:(s.f || 0) > 0};
+  }
+  leadCache = Object.values(out).map(o => ({...o, sup:Object.values(o.sup)})).filter(o => o.sup.length).sort((a, b) => b.c.m - a.c.m);   // 큰 고객사부터
+  return leadCache;
+}
+
+function leadView(){
+  const L = leads();
+  const sub = o => { const xv = x => x.r.xb === "매출 비중" ? x.r.xv || 0 : 0;
+    const rows = o.sup.slice().sort((a, b) => b.on - a.on || xv(b) - xv(a) || b.gap - a.gap);
+    return `<tr class="fm-subrow"><td colspan="9"><table class="fm-t fm-sub"><thead><tr><th>공급사</th><th>품목</th><th>노출</th><th class="num" title="60거래일 코스피 대비(%p)">강도</th><th class="num" title="고객사 강도 − 공급사 강도">격차</th><th class="num">수급</th><th class="num">5일</th><th class="num">20일</th><th class="num">거래대금</th><th>상태</th></tr></thead><tbody>`
+      + rows.map(x => `<tr><td>${coL(x.r.s)}${sigB(x.s.sig)}${x.r.stage ? ` <span class="fm-mut">${esc(x.r.stage)}</span>` : ""}</td><td class="fm-item">${esc(x.r.noitem ? "품목 미확인" : x.r.item)}</td><td class="fm-mut">${esc(x.r.xt || "")}</td>`
+        + `<td class="num">${sg(x.s.rs)}</td><td class="num">${x.gap.toFixed(1)}</td><td class="num">${sg(x.s.f)}</td>${pct(x.s.r5)}${pct(x.s.r20)}<td class="num">${x.s.v == null ? "—" : x.s.v.toFixed(2) + "배"}</td>`
+        + `<td>${x.on ? `<span style="color:var(--cyan)">수급 붙는 중</span>` : '<span class="fm-mut">아직 조용</span>'}</td></tr>`).join("") + `</tbody></table></td></tr>`; };
+  return `<p class="fm-hint">고객사가 먼저 강해졌는데(60거래일 강도 +${LEAD.rs}%p 이상, 수급 0 초과) 그 회사에 납품하는 상장 공급사는 강도가 ${LEAD.gap}%p 넘게 뒤처진 관계입니다. 고객사 줄을 누르면 공급사가 나옵니다(시총 큰 고객사부터). 기준값은 임의로 잡았고, 뒤처진 데는 이유가 있을 수 있어 후보 목록으로만 씁니다.</p>`
+    + (L.length ? `<table class="fm-t"><thead><tr><th>고객사</th><th class="num">시총</th><th class="num" title="60거래일 코스피 대비(%p)">강도</th><th class="num">수급</th><th class="num">5일</th><th class="num">20일</th><th class="num">60일</th><th class="num" title="뒤처진 공급사 / 관계표의 상장 공급사">뒤처진 공급사</th><th class="num" title="뒤처진 공급사 중 수급이 0보다 큰 곳">수급 붙는 곳</th></tr></thead><tbody>`
+      + L.map(o => `<tr class="fm-row${st.lead === o.n ? " on" : ""}" data-fml="${esc(o.n)}"><td><b>${esc(o.n)}</b>${sigB(o.c.sig)}</td><td class="num">${won(o.c.m)}</td><td class="num">${sg(o.c.rs)}</td><td class="num">${sg(o.c.f)}</td>${pct(o.c.r5)}${pct(o.c.r20)}${pct(o.c.r60)}`
+        + `<td class="num">${o.sup.length} / ${o.all.size}</td><td class="num">${o.sup.filter(x => x.on).length}</td></tr>` + (st.lead === o.n ? sub(o) : "")).join("") + `</tbody></table>`
+      : `<p class="fm-hint">지금 기준에 맞는 관계가 없습니다.</p>`);
+}
+
+// 특이 종목: 관계표 상장사 중 신호가 붙었거나 거래대금이 평소의 VOL배 이상인 종목. 옆에 누구에게 납품하는지 붙인다
+function oddView(){
+  const cust = {};
+  for(const r of st.D.rows) if(!r.stage) (cust[r.s] || (cust[r.s] = new Set())).add(r.c);
+  const mcap = n => (st.D.nodes[n] || {}).mcap || 0;
+  const kind = s => s.sig === "신고가" || s.sig === "급등" ? "hi" : s.sig ? "lo" : "";
+  let rows = Object.keys(st.data.stocks).map(n => [n, S(n)]).filter(([, s]) => s.sig || (s.v || 0) >= VOL);
+  const cnt = {all:rows.length, hi:0, lo:0, vol:0};
+  for(const [, s] of rows){ if(kind(s)) cnt[kind(s)]++; if((s.v || 0) >= VOL) cnt.vol++; }
+  rows = rows.filter(([, s]) => st.odd === "all" || (st.odd === "vol" ? (s.v || 0) >= VOL : kind(s) === st.odd)).sort((a, b) => (b[1].v || 0) - (a[1].v || 0));
+  return `<div class="fm-head">` + [["all","전체"],["hi","신고가·급등"],["vol",`거래대금 ${VOL}배 이상`],["lo","신저가·급락"]].map(([k, l]) => `<button class="chip${st.odd === k ? " on" : ""}" data-fmo="${k}">${l} ${cnt[k]}</button>`).join("") + `</div>`
+    + `<p class="fm-hint">관계표에 있는 상장사 중 5거래일 안에 1년 신고가·신저가를 찍었거나, 5거래일 수익률이 코스피보다 15%p 이상 벌어졌거나, 최근 5거래일 거래대금이 1년 평균의 ${VOL}배 이상인 종목입니다. 거래대금 배수가 큰 순서입니다.</p>`
+    + `<table class="fm-t"><thead><tr><th>종목</th><th class="num">시총</th><th class="num">5일</th><th class="num">20일</th><th class="num" title="60거래일 코스피 대비(%p)">강도</th><th class="num">수급</th><th class="num" title="최근 5거래일 평균 ÷ 1년 평균">거래대금</th><th>주요 고객사(시총순)</th></tr></thead><tbody>`
+    + rows.map(([n, s]) => { const cs = [...(cust[n] || [])].sort((a, b) => mcap(b) - mcap(a));
+        return `<tr><td>${coL(n)}${sigB(s.sig)}</td><td class="num">${won(s.m)}</td>${pct(s.r5)}${pct(s.r20)}<td class="num">${sg(s.rs)}</td><td class="num">${sg(s.f)}</td><td class="num">${s.v == null ? "—" : s.v.toFixed(2) + "배"}</td>`
+          + `<td class="fm-item">${cs.slice(0, 3).map(coL).join(" · ")}${cs.length > 3 ? ` <span class="fm-mut">외 ${cs.length - 3}</span>` : ""}</td></tr>`; }).join("") + `</tbody></table>`;
+}
+
 function draw(){
   const el = st.el; if(!el || !el.isConnected) return;
   if(st.err){ el.innerHTML = `<p class="fm-hint">${esc(st.err)}</p>`; return; }
   if(!st.data){ el.innerHTML = `<p class="fm-hint">수급 지도를 불러오는 중…</p>`; return; }
   const d = st.data, di = st.day == null ? d.dates.length - 1 : st.day, cnt = {};
   for(const t of themes()) cnt[t.quad] = (cnt[t.quad] || 0) + 1;
-  el.innerHTML = `<div class="fm-head"><span class="fm-ttl">수급 지도</span>`
+  const views = [["map","지도"],["lead","고객사 선행"],["odd","특이 종목"]].map(([k, l]) => `<button class="chip${st.view === k ? " on" : ""}" data-fmv="${k}">${l}</button>`).join("");
+  if(st.view !== "map" && d.stocks && st.D){
+    el.innerHTML = `<div class="fm-head"><span class="fm-ttl">수급 지도</span>${views}<span class="fm-meta">${d.date} 종가 기준 · 관계표 상장사 ${Object.keys(d.stocks).length}개 · 코스피 60일 ${sg(d.kospi.r60)}% · 20일 ${sg(d.kospi.r20)}%</span></div>`
+      + (st.view === "lead" ? leadView() : oddView());
+    return;
+  }
+  el.innerHTML = `<div class="fm-head"><span class="fm-ttl">수급 지도</span>${views}`
     + `<span class="fm-meta">${d.date} 종가 기준 · 묶음 ${themes().length}개 · 코스피 60일 ${sg(d.kospi.r60)}% · 20일 ${sg(d.kospi.r20)}%</span>`
     + [["all","전체"],["semi","반도체 공정"],["ind","산업"]].map(([k, l]) => `<button class="chip${st.semi === k ? " on" : ""}" data-fmf="${k}">${l}</button>`).join("")
     + `<button class="chip${st.help ? " on" : ""}" data-fmhelp="1">? 읽는 법</button>`
@@ -138,7 +210,13 @@ function play(){
 }
 
 document.addEventListener("click", e => {
+  const g = e.target.closest("[data-fmgo]");   // 다른 탭의 수급 줄에서 묶음을 누르면 지도에서 그 묶음을 고른 채로 연다
+  if(g){ st.view = "map"; st.semi = "all"; st.sel = g.dataset.fmgo; location.hash = "#/flow"; return; }
   if(!st.el || !st.el.contains(e.target)) return;
+  const v = e.target.closest("[data-fmv]"); if(v){ if(st.timer) play(); st.view = v.dataset.fmv; draw(); return; }
+  const o = e.target.closest("[data-fmo]"); if(o){ st.odd = o.dataset.fmo; draw(); return; }
+  if(e.target.closest("[data-c]")) return;
+  const l = e.target.closest("[data-fml]"); if(l){ st.lead = st.lead === l.dataset.fml ? null : l.dataset.fml; draw(); return; }
   const f = e.target.closest("[data-fmf]"); if(f){ st.semi = f.dataset.fmf; st.sel = null; draw(); return; }
   if(e.target.closest("[data-fmhelp]")){ st.help = !st.help; draw(); return; }
   if(e.target.closest("[data-fmplay]")){ play(); return; }
@@ -150,5 +228,30 @@ document.addEventListener("keydown", e => {
   st.sel = e.target.dataset.fm; draw();
 });
 
-window.Flowmap = {mount(el){ st.el = el; draw(); load().then(draw); }};
+// 다른 탭: 회사 이름 옆에 수급 점(색 = 그 종목의 강도×수급 위치), 공급망 탭 가운데 칸에 수급 줄
+function decorate(el, D, center){
+  st.D = D;
+  load().then(() => {
+    if(!st.data || !st.data.stocks || !el.isConnected) return;
+    el.querySelectorAll(".co[data-c]").forEach(x => {
+      const s = S(x.dataset.c); if(!s || s.rs == null || x.dataset.fmd) return;
+      x.dataset.fmd = "1";
+      x.insertAdjacentHTML("beforebegin", `<span class="fm-qd fm-mini${s.sig ? " sig" : ""}" style="background:${QUAD[quadOf(s)][1]}" title="${QUAD[quadOf(s)][0]}${s.sig ? " · " + s.sig : ""} · 강도 ${sg(s.rs)} · 수급 ${sg(s.f)} · 20일 ${sg(s.r20)}% (${st.data.date})"></span>`);
+    });
+    const kv = el.querySelector(".center .kv"), s = center && S(center);
+    if(!kv || !s || kv.querySelector(".fm-kv")) return;
+    const q = quadOf(s), row = (k, v) => `<div class="fm-kv"><span class="k">${k}</span><span>${v}</span></div>`;
+    const sp = v => `<span class="${cls(v)}">${sg(v)}%</span>`;
+    const th = st.data.themes.filter(t => t.stocks.some(z => z.n === center));
+    kv.insertAdjacentHTML("beforeend",
+      row("수급 위치", `<span class="fm-qd" style="background:${QUAD[q][1]}"></span>${QUAD[q][0]}${sigB(s.sig)}`)
+      + row("강도 · 수급", `${sg(s.rs)}%p · ${sg(s.f)}`)
+      + row("5일 · 20일 · 60일", `${sp(s.r5)} ${sp(s.r20)} ${sp(s.r60)}`)
+      + row("거래대금", s.v == null ? "—" : `평소의 ${s.v.toFixed(2)}배`)
+      + (th.length ? row("묶음", th.map(t => `<span class="fm-co" data-fmgo="${esc(t.id)}" title="수급 지도에서 보기"><span class="fm-qd" style="background:${QUAD[t.quad][1]}"></span>${esc(t.id)}</span>`).join(" ")) : "")
+      + `<div class="fm-kv fm-mut">수급 지도 ${st.data.date} 종가 기준</div>`);
+  });
+}
+
+window.Flowmap = {mount(el, D){ st.el = el; st.D = D || st.D; draw(); load().then(draw); }, decorate};
 })();

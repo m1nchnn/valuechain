@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141318").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141448").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -398,11 +398,12 @@ function render(){
   $("#ibar").style.display = $("#pbar").style.display = st.tab === "flow" ? "none" : "";  // 수급 지도는 자체 필터를 쓴다
   if(st.tab === "flow"){  // 수급 지도: static/js/flowmap.js가 그린다(공개판에만 있다)
     $("#main").innerHTML = `<div id="flowmap"></div>`;
-    if(window.Flowmap) Flowmap.mount($("#flowmap")); else $("#flowmap").textContent = "수급 지도는 공개판(사이트)에서만 볼 수 있습니다.";
+    if(window.Flowmap) Flowmap.mount($("#flowmap"), D); else $("#flowmap").textContent = "수급 지도는 공개판(사이트)에서만 볼 수 있습니다.";
     return;
   }
   $("#main").innerHTML = {splc:viewSPLC, map:viewMap, ripple:viewRipple, matrix:viewMatrix, list:viewList}[st.tab]();
   if(st.tab === "map") mapMount();
+  if(window.Flowmap && (st.tab === "splc" || st.tab === "ripple")) Flowmap.decorate($("#main"), D, st.tab === "splc" ? st.center : null);  // 수급 점·수급 줄(공개판에만)
   const rs = $("#rsel"); if(rs) rs.onchange = () => go("ripple", rs.value);
   document.querySelectorAll("[data-lf]").forEach(x => x.onchange = () => { st.lf[x.dataset.lf] = x.value; render(); });
   const mf = $("#mxf"); if(mf) mf.onsubmit = e => { e.preventDefault(); const n = resolve($("#mxq").value); if(n && !st.mx.includes(n)) st.mx.push(n); render(); };
