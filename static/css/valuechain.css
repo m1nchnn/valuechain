@@ -159,6 +159,7 @@ footer{border-top:1px solid var(--line);padding:16px 24px 28px;color:var(--muted
 .rt{font-size:10.5px;padding:0 5px;border:1px solid var(--line);border-radius:5px;color:var(--muted);white-space:nowrap}
 .rt.ind{color:var(--orange);border-color:color-mix(in srgb,var(--orange) 40%,transparent)}
 .rt.ptn{color:var(--purple);border-color:var(--purple);border-style:dotted}
+.rt.ty{color:var(--blue,#2563eb);border-color:color-mix(in srgb,var(--blue,#2563eb) 40%,transparent)}
 .rt.ok{color:var(--green);border-color:color-mix(in srgb,var(--green) 40%,transparent)}
 .rel{margin-top:4px;display:flex;gap:4px;flex-wrap:wrap}
 .rel .stg{font-size:10.5px;padding:0 5px}
