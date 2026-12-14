@@ -172,15 +172,49 @@ details.other summary{cursor:pointer;color:var(--amber);font:600 13px var(--sans
 .cmp td{vertical-align:top;min-width:200px}
 .cmp td.none{color:var(--edge)}
 label.lbl{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
-@media (max-width:1500px){
-  .splc,.splc.noL,.splc.noR{grid-template-columns:1fr}
-  .center{order:-1;display:flex;flex-wrap:wrap;gap:6px 28px;align-items:baseline;padding:14px 18px}
-  .center .kv{display:flex;flex-wrap:wrap;gap:4px 20px;margin:0}
-  .center .kv div{border:0;padding:0;gap:6px}
-  .center .note{margin:0}
-  .center .peers{margin:0;border:0;padding:0;display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;width:100%}
-  .center .peers h4{margin:0}
-}
+/* 공급망 화면: 요약 카드 → 공급사·고객사 두 칸 */
+.splc{display:block}
+.sides{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:16px;align-items:start}
+.sides.one{grid-template-columns:1fr}
+.chead{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:flex-start}
+.tiles{display:flex;gap:10px;flex-wrap:wrap}
+.tiles div{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:9px 18px;min-width:104px;text-align:center}
+.tiles b{display:block;font:800 22px/1.25 var(--sans);letter-spacing:-.5px}
+.tiles span{font:600 11.5px var(--sans);color:var(--muted)}
+.tiles small{display:block;font-weight:400}
+.sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:12px;margin-top:14px}
+.sum{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.sum h4{margin:0 0 8px;font:800 12.5px var(--sans);color:var(--text)}
+.srow{display:grid;grid-template-columns:minmax(0,9.5em) 1fr auto;gap:10px;align-items:center;padding:3px 0;font-size:13px}
+.srow .sn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow b{font:800 12.5px var(--sans);min-width:3.4em;text-align:right}
+.bar-t{display:block;height:8px;border-radius:99px;background:var(--line2);overflow:hidden;min-width:44px}
+.bar-f{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0f766e,#14b8a6)}
+.bar-f.soft{background:var(--amber-dim)}
+.center .kv{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:14px;font-size:13px}
+.center .kv div{border:0;padding:0;gap:6px}
+.center .kv:empty{display:none}
+.center .peers{display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
+.center .peers h4{margin:0;flex-basis:100%}
+table.sp td{vertical-align:middle;padding:9px 12px}
+tr.row{cursor:pointer}
+tr.row.open td{background:var(--soft)}
+td.it{color:var(--text2);font-size:13px}
+td.chev{width:26px;color:var(--muted);text-align:center;padding-left:0}
+.xrow{display:grid;grid-template-columns:64px auto;gap:2px 8px;align-items:center;white-space:nowrap}
+.xrow .xb{grid-column:2;margin:0;justify-self:start}
+tr.grp td,tr.grp:hover td{background:var(--panel2);font-size:12px;color:var(--muted);padding:8px 12px;border-top:1px solid var(--line)}
+tr.grp b{font:800 13.5px var(--sans);color:var(--text);margin-right:8px}
+tr.more td,tr.more:hover td{background:transparent;padding:2px 12px 10px}
+tr.det td,tr.det:hover td{background:var(--panel2);padding:14px 16px}
+.detg{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 22px;font-size:13px}
+.detg b{display:block;font:800 11.5px var(--sans);color:var(--muted);margin-bottom:4px}
+.lnk{font:700 12.5px var(--sans);color:var(--amber);background:none;border:0;padding:0;cursor:pointer}
+.lnk:hover{text-decoration:underline}
+.fbtn{margin-left:auto;font:700 13px var(--sans);color:var(--text2);background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 14px;cursor:pointer}
+.fbtn:hover,.fbtn.on{border-color:var(--amber);color:var(--amber)}
+@media (max-width:1000px){.sides{grid-template-columns:1fr}}
+@media (max-width:700px){table.sp td.num,table.sp td.it{display:none}}
 @media (max-width:900px){
   .top{padding:10px 14px}.tabs,.bar,.strip,.hero{padding-left:14px;padding-right:14px}main{padding:14px}.hero h1{font-size:22px}
   .search{margin-left:0;flex:1}
