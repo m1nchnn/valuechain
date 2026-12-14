@@ -73,6 +73,8 @@ function chart(){
   let g = `<rect x="${PL}" y="${PT}" width="${W-PL-PR}" height="${H-PT-PB}" class="fm-plot"/>`;
   for(const v of s.tx) g += `<line x1="${s.X(v)}" x2="${s.X(v)}" y1="${PT}" y2="${H-PB}" class="fm-grid"/><text x="${s.X(v)}" y="${H-PB+14}" class="fm-tick" text-anchor="middle">${sg(v,0)}</text>`;
   for(const v of s.ty) g += `<line y1="${s.Y(v)}" y2="${s.Y(v)}" x1="${PL}" x2="${W-PR}" class="fm-grid"/><text y="${s.Y(v)+4}" x="${PL-6}" class="fm-tick" text-anchor="end">${sg(v,0)}</text>`;
+  g += [["strong_in", cx, PT, W-PR-cx, cy-PT], ["weak_in", PL, PT, cx-PL, cy-PT], ["strong_out", cx, cy, W-PR-cx, H-PB-cy], ["weak_out", PL, cy, cx-PL, H-PB-cy]]
+    .map(([q, x, y, w, h]) => `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" class="fm-qbg" style="fill:${QUAD[q][1]}"/>`).join("");
   g += `<line x1="${cx}" x2="${cx}" y1="${PT}" y2="${H-PB}" class="fm-axis"/><line y1="${cy}" y2="${cy}" x1="${PL}" x2="${W-PR}" class="fm-axis"/>`;
   g += `<text x="${W-PR-6}" y="${PT+15}" text-anchor="end" class="fm-q" style="fill:${QUAD.strong_in[1]}">${QUAD.strong_in[0]}</text>`
      + `<text x="${PL+6}" y="${PT+15}" class="fm-q" style="fill:${QUAD.weak_in[1]}">${QUAD.weak_in[0]}</text>`
@@ -107,7 +109,7 @@ function table(){
   const th = (k, l, t) => `<th class="num sortable" data-fms="${k}" title="${t}">${l}${st.sort === k ? " ↓" : ""}</th>`;
   return `<table class="fm-t"><thead><tr><th>묶음</th><th>위치</th>${th("x","강도","60거래일 코스피 대비 수익률 차이(%p)")}${th("y","수급","20거래일 오른 날·내린 날 거래대금 차이를 1년 평균 거래대금으로 나눈 값")}${th("size","거래대금","최근 5거래일 평균 ÷ 1년 평균")}${th("breadth","20일선 위","20일 이동평균 위에 있는 종목 비율")}${th("r5","5일","묶음 5거래일 수익률")}${th("r20","20일","묶음 20거래일 수익률")}<th class="num">종목</th></tr></thead><tbody>`
     + rows.map(t => `<tr class="fm-row${st.sel === t.id ? " on" : ""}" data-fm="${esc(t.id)}"><td><b>${esc(t.id)}</b>${t.sig ? ` <span class="fm-sig" style="color:${SIG[t.sig]};border-color:${SIG[t.sig]}">${t.sig}</span>` : ""}</td>`
-      + `<td><span class="fm-qd" style="background:${QUAD[t.quad][1]}"></span>${QUAD[t.quad][0]}</td><td class="num">${sg(t.x)}</td><td class="num">${sg(t.y)}</td><td class="num">${t.size.toFixed(2)}배</td><td class="num">${t.breadth}%</td>`
+      + `<td><span class="fm-qp" style="color:${QUAD[t.quad][1]}">${QUAD[t.quad][0]}</span></td><td class="num">${sg(t.x)}</td><td class="num">${sg(t.y)}</td><td class="num">${t.size.toFixed(2)}배</td><td class="num">${t.breadth}%</td>`
       + `<td class="num ${cls(t.r5)}">${sg(t.r5)}%</td><td class="num ${cls(t.r20)}">${sg(t.r20)}%</td><td class="num">${t.n}</td></tr>`).join("") + `</tbody></table>`;
 }
 
@@ -181,9 +183,9 @@ function draw(){
   if(!st.data){ el.innerHTML = `<p class="fm-hint">수급 지도를 불러오는 중…</p>`; return; }
   const d = st.data, di = st.day == null ? d.dates.length - 1 : st.day, cnt = {};
   for(const t of themes()) cnt[t.quad] = (cnt[t.quad] || 0) + 1;
-  const views = [["map","지도"],["lead","고객사 선행"],["odd","특이 종목"]].map(([k, l]) => `<button class="chip${st.view === k ? " on" : ""}" data-fmv="${k}">${l}</button>`).join("");
+  const views = "";  // 화면 전환은 사이트 메뉴가 한다(홈 = 지도, 발굴 = 고객사 선행·특이 종목)
   if(st.view !== "map" && d.stocks && st.D){
-    el.innerHTML = `<div class="fm-head"><span class="fm-ttl">수급 지도</span>${views}<span class="fm-meta">${d.date} 종가 기준 · 관계표 상장사 ${Object.keys(d.stocks).length}개 · 코스피 60일 ${sg(d.kospi.r60)}% · 20일 ${sg(d.kospi.r20)}%</span></div>`
+    el.innerHTML = `<div class="fm-head"><span class="fm-ttl">${st.view === "lead" ? "고객사 선행" : "특이 종목"}</span>${views}<span class="fm-meta">${d.date} 종가 기준 · 관계표 상장사 ${Object.keys(d.stocks).length}개 · 코스피 60일 ${sg(d.kospi.r60)}% · 20일 ${sg(d.kospi.r20)}%</span></div>`
       + (st.view === "lead" ? leadView() : oddView());
     return;
   }
@@ -197,7 +199,7 @@ function draw(){
       + `<b>세로</b> 최근 20거래일 동안 오른 날 거래대금에서 내린 날 거래대금을 뺀 값을 1년 평균 거래대금으로 나눈 것. 위쪽일수록 오르는 날에 돈이 붙습니다. 외국인·기관 순매수는 아닙니다.<br>`
       + `<b>원 크기</b> 최근 5거래일 거래대금 ÷ 1년 평균. <b>꼬리</b> 최근 3거래일 이동. <b>테두리</b> 5거래일 안에 1년 신고가·신저가, 또는 코스피 대비 8%p 이상 급등·급락.</div>` : "")
     + `<div class="fm-cnt">${Object.keys(QUAD).map(q => `<span><span class="fm-qd" style="background:${QUAD[q][1]}"></span>${QUAD[q][0]} <b>${cnt[q] || 0}</b></span>`).join("")}</div>`
-    + (() => { const r = themes().slice().sort((a, b) => b.y - a.y), f = t => `<b data-fm="${esc(t.id)}">${esc(t.id)}</b> ${sg(t.y)}`;
+    + (() => { const r = themes().slice().sort((a, b) => b.y - a.y), f = t => `<b data-fm="${esc(t.id)}">${esc(t.id)}</b> <span class="${cls(t.y)}">${sg(t.y)}</span>`;
         return `<div class="fm-race"><span>20일 수급 BEST</span>${r.slice(0, 5).map(f).join(" · ")}<span>WORST</span>${r.slice(-5).reverse().map(f).join(" · ")}</div>`; })()
     + chart() + `<div class="fm-detail">${detail()}</div>` + table();
 }
@@ -262,6 +264,6 @@ function dot(n){
   return {col:QUAD[q][1], sig:s.sig, tip:`수급 ${QUAD[q][0]}${s.sig ? " · " + s.sig : ""} · 강도 ${sg(s.rs)} · 수급 ${sg(s.f)} · 20일 ${sg(s.r20)}% (${st.data.date})`};
 }
 
-window.Flowmap = {mount(el, D){ st.el = el; st.D = D || st.D; draw(); load().then(draw); }, decorate, dot, get: () => load().then(() => st.data),
+window.Flowmap = {mount(el, D, view){ st.el = el; st.D = D || st.D; if(st.timer && view !== "map") play(); st.view = view || "map"; draw(); load().then(draw); }, decorate, dot, get: () => load().then(() => st.data),
   loaded: () => !!st.data, ready: () => load().then(() => !!(st.data && st.data.stocks))};
 })();

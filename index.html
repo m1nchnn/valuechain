@@ -3,43 +3,33 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KR Value Chain</title>
+<title>Market Lens</title>
 <meta name="description" content="국내 상장사 공급망 지도: 공급사·고객사 관계와 파급 종목(반도체·방산·전력기기·조선·2차전지 등)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="static/css/valuechain.css?v=202612141525">
-<link rel="stylesheet" href="static/css/flowmap.css?v=202612141525">
-<link rel="stylesheet" href="static/css/nodemap.css?v=202612141525">
-<link rel="stylesheet" href="static/css/replay.css?v=202612141525">
+<link rel="stylesheet" href="static/css/valuechain.css?v=202612141549">
+<link rel="stylesheet" href="static/css/flowmap.css?v=202612141549">
+<link rel="stylesheet" href="static/css/nodemap.css?v=202612141549">
+<link rel="stylesheet" href="static/css/replay.css?v=202612141549">
 </head>
 <body>
 <div class="top">
-  <a class="brand" href="#/splc"><span class="logo">VC</span><span class="ttl">Value Chain<small>국내 상장사 공급망 · 수급</small></span></a>
-  <span class="stamp" id="stamp"></span>
+  <a class="brand" href="#/flow"><span class="logo">ML</span><span class="ttl">Market Lens<small>수급 · 뉴스 · 공급망</small></span></a>
+  <nav class="nav" id="nav" aria-label="큰 메뉴"></nav>
   <form class="search" id="sf">
     <input id="q" list="names" placeholder="기업명·종목코드 검색" autocomplete="off" aria-label="기업 검색">
     <datalist id="names"></datalist>
   </form>
   <button class="theme" id="theme" type="button" title="밝게·어둡게" aria-label="밝게·어둡게 전환">◐</button>
 </div>
-<div class="tabs" role="tablist">
-  <span class="tgl">관계</span>
-  <button class="tab" data-t="splc">공급망</button>
-  <button class="tab" data-t="map">지도</button>
-  <button class="tab" data-t="ripple">파급</button>
-  <button class="tab" data-t="matrix">매트릭스</button>
-  <button class="tab" data-t="list">전체 관계</button>
-  <span class="tsep"></span><span class="tgl">시장</span>
-  <button class="tab" data-t="flow">수급 지도</button>
-  <button class="tab" data-t="node">노드맵</button>
-  <button class="tab" data-t="replay">리플레이</button>
-</div>
+<div class="tabs" id="tabs" role="tablist"></div>
 <div class="bar" id="ibar"><span class="lbl">산업</span></div>
 <div class="bar" id="pbar"><span class="lbl">반도체 공정</span></div>
 <main id="main"></main>
+<div class="stamp" id="stamp"></div>
 <footer id="foot"></footer>
-<script src="static/js/flowmap.js?v=202612141525"></script>
-<script src="static/js/nodemap.js?v=202612141525"></script>
-<script src="static/js/replay.js?v=202612141525"></script>
-<script src="static/js/valuechain.js?v=202612141525"></script>
+<script src="static/js/flowmap.js?v=202612141549"></script>
+<script src="static/js/nodemap.js?v=202612141549"></script>
+<script src="static/js/replay.js?v=202612141549"></script>
+<script src="static/js/valuechain.js?v=202612141549"></script>
 </body>
 </html>

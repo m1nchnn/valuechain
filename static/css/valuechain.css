@@ -1,6 +1,6 @@
 /* 색 이름은 옛 것을 그대로 쓴다(화면 코드가 var(--amber) 등을 부른다): --amber = 주 강조색, --yellow = 고른 항목 강조 */
 :root{
-  --bg:#f4f5f8;--panel:#fff;--panel2:#f8f9fb;--line:#e2e5eb;--line2:#eef0f4;--hover:#f1f3f7;--edge:#c3c8d2;
+  --bg:#fafbfc;--panel:#fff;--panel2:#f6f8fa;--line:#e2e5eb;--line2:#eef0f4;--hover:#f1f3f7;--edge:#c3c8d2;
   --text:#15171c;--text2:#3d424d;--muted:#6f7684;
   --amber:#0f766e;--amber-dim:#9fd6d0;--soft:#e8f4f2;--yellow:#c2410c;--orange:#d97706;
   --on:#15171c;--on-text:#fff;
@@ -28,23 +28,27 @@ button,input,select{font-family:inherit}
 :root[data-theme=dark] .logo{color:#0d0f13}
 .ttl{font:700 17px/1.15 var(--sans);letter-spacing:-.2px}
 .ttl small{display:block;font:500 11.5px var(--sans);color:var(--muted);letter-spacing:0}
-.stamp{color:var(--muted);font-size:12px}
+.stamp{color:var(--muted);font-size:12px;padding:0 24px 10px;max-width:1680px;margin:0 auto}
 .search{margin-left:auto;display:flex;gap:6px;align-items:center}
 .search input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;font:14px var(--sans);padding:8px 12px;width:260px;outline:none}
 .search input:focus{border-color:var(--amber);box-shadow:0 0 0 3px var(--soft)}
 .theme{width:36px;height:36px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--text2);font-size:16px;cursor:pointer}
 .theme:hover{border-color:var(--amber);color:var(--amber)}
-.tabs{display:flex;gap:4px;align-items:center;padding:10px 24px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.nav{display:flex;gap:2px}
+.navb{font:700 15px var(--sans);background:transparent;border:0;color:var(--text2);padding:8px 14px;border-radius:10px;cursor:pointer}
+.navb:hover{background:var(--hover)}
+.navb.on{background:var(--soft);color:var(--amber)}
+.tabs{display:flex;gap:2px;align-items:center;padding:0 24px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .tgl{font:600 11px var(--sans);color:var(--muted);margin:0 4px 0 2px}
 .tsep{width:1px;height:20px;background:var(--line);margin:0 10px}
-.tab{font:600 14px var(--sans);background:transparent;color:var(--text2);border:0;border-radius:9px;padding:7px 14px;cursor:pointer}
-.tab:hover{background:var(--hover)}
-.tab.on{background:var(--on);color:var(--on-text)}
+.tab{font:600 14px var(--sans);background:transparent;color:var(--muted);border:0;border-bottom:2px solid transparent;padding:11px 14px 9px;cursor:pointer}
+.tab:hover{color:var(--text)}
+.tab.on{color:var(--amber);border-bottom-color:var(--amber)}
 .bar{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 24px;background:var(--panel);border-bottom:1px solid var(--line2)}
 .bar .lbl{color:var(--muted);font:600 12px var(--sans);margin-right:6px;min-width:64px}
 .chip{font:500 13px var(--sans);background:var(--panel);color:var(--text2);border:1px solid var(--line);border-radius:999px;padding:3px 12px;cursor:pointer}
 .chip:hover{border-color:var(--amber);color:var(--amber)}
-.chip.on,.chip.on:hover{color:var(--on-text);background:var(--on);border-color:var(--on)}
+.chip.on,.chip.on:hover{color:var(--amber);background:var(--soft);border-color:var(--amber);font-weight:700}
 main{padding:20px 24px 32px;max-width:1680px;margin:0 auto}
 .splc{display:grid;grid-template-columns:1fr minmax(240px,290px) 1fr;gap:16px;align-items:start}
 .splc.noR{grid-template-columns:minmax(0,3fr) minmax(240px,290px) minmax(0,1fr)}
@@ -52,6 +56,10 @@ main{padding:20px 24px 32px;max-width:1680px;margin:0 auto}
 .pane{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);min-width:0;overflow:hidden}
 .pane h3{margin:0;padding:12px 16px;font:700 15px var(--sans);color:var(--text);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
 .pane h3 span{color:var(--muted);font:400 12px var(--sans)}
+#p-s{border-top:3px solid var(--cyan)}
+#p-c{border-top:3px solid var(--orange)}
+#p-s h3{color:var(--cyan)}
+#p-c h3{color:var(--orange)}
 .center{border:1px solid var(--amber-dim);border-top:3px solid var(--amber);background:var(--panel);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
 .center .nm{font:800 22px/1.25 var(--sans);color:var(--text);letter-spacing:-.3px}
 .center .cd{font:500 13px var(--sans);color:var(--muted);margin-top:3px}
@@ -72,7 +80,7 @@ td.num,th.num{text-align:right;white-space:nowrap}
 .co{color:var(--text);cursor:pointer;font-weight:600}
 .co:hover{color:var(--amber)}
 .tk{font-size:11px;color:var(--muted);margin-left:5px}
-.pr{font-size:12.5px;color:var(--text2);white-space:nowrap}
+.pr{font:600 12.5px var(--sans);color:var(--text);white-space:nowrap}
 .ex{font:600 12px var(--sans);color:var(--amber);white-space:nowrap}
 .stg{font:600 11px var(--sans);color:var(--cyan);border:1px dashed var(--cyan);border-radius:6px;padding:0 6px;white-space:nowrap}
 tr.pend td{background:color-mix(in srgb,var(--cyan) 5%,var(--panel))}
@@ -166,10 +174,9 @@ label.lbl{display:inline-flex;gap:4px;align-items:center;cursor:pointer}
 }
 @media (max-width:900px){
   .top{padding:10px 14px}.tabs,.bar{padding-left:14px;padding-right:14px}main{padding:14px}
-  .stamp{display:none}
   .search{margin-left:0;flex:1}
   .search input{flex:1;width:auto}
-  .tsep,.tgl{display:none}
+  .nav{order:3;width:100%;overflow-x:auto}
 }
 @media (max-width:700px){
   table.cards thead{display:none}

@@ -80,7 +80,7 @@ function draw(){
   const ev = events(), val = ev.filter(x => x.v != null), up = val.filter(x => x.v > 0).length;
   const avg = val.length ? val.reduce((a, x) => a + x.v, 0) / val.length : null;
   const chip = (attr, k, l, on) => `<button class="chip${on ? " on" : ""}" data-${attr}="${k}">${l}</button>`;
-  el.innerHTML = `<div class="fm-head"><span class="fm-ttl">노드맵</span>`
+  el.innerHTML = `<div class="fm-head"><span class="fm-ttl">수주 흐름</span>`
     + [["5","5일"],["20","20일"],["60","60일"]].map(([k, l]) => chip("ndw", k, l, st.win === k)).join("")
     + `<span class="fm-mut">종류</span>` + ["공시","뉴스","기타"].map(k => chip("ndk", k, k, st.kinds.has(k))).join("")
     + `<span class="fm-mut">반응</span>` + MET.map(([k, l]) => chip("ndm", k, l, st.met === k)).join("")

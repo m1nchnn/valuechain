@@ -1,9 +1,14 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141525").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141549").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
-const st = {tab:"splc", center:null, inds:new Set(), procs:new Set(), listq:"", sortx:false, mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
+// 큰 메뉴: 홈(수급 지도) · 시장 · 발굴 · 밸류체인. 수급 지도·리플레이·발굴 화면은 공개판에만 있어 PC판은 공급망에서 시작한다
+const GROUPS = [["home","홈",[["flow","수급 지도"]]], ["market","시장",[["replay","장중 리플레이"]]],
+  ["find","발굴",[["lead","고객사 선행"],["odd","특이 종목"],["node","수주 흐름"]]],
+  ["vc","밸류체인",[["splc","공급망"],["map","지도"],["ripple","파급"],["matrix","매트릭스"],["list","전체 관계"]]]];
+const groupOf = t => GROUPS.find(g => g[2].some(x => x[0] === t)) || GROUPS[3];
+const st = {tab:window.Flowmap ? "flow" : "splc", center:null, inds:new Set(), procs:new Set(), listq:"", sortx:false, mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
 const IDX = {s:{}, c:{}};  // IDX.s[회사] = 그 회사의 공급사 줄, IDX.c[회사] = 그 회사의 고객사 줄
 for(const r of D.rows){ (IDX.s[r.c] = IDX.s[r.c] || []).push(r); (IDX.c[r.s] = IDX.c[r.s] || []).push(r); }
 // 근거 종류 → [색 묶음, 강도 순서(작을수록 단단함)]
@@ -393,13 +398,16 @@ function legend(){
 }
 
 function render(){
-  document.querySelectorAll(".tab").forEach(b => b.classList.toggle("on", b.dataset.t===st.tab));
+  const G = groupOf(st.tab);  // 큰 메뉴(묶음)와 그 안의 하위 탭
+  $("#nav").innerHTML = GROUPS.map(g => `<button class="navb${g === G ? " on" : ""}" data-g="${g[0]}">${g[1]}</button>`).join("");
+  $("#tabs").innerHTML = G[2].map(([k, l]) => `<button class="tab${k === st.tab ? " on" : ""}" data-t="${k}">${l}</button>`).join("");
+  $("#tabs").style.display = G[2].length > 1 ? "" : "none";
   document.querySelectorAll("#pbar .chip").forEach(b => b.classList.toggle("on", st.procs.has(b.dataset.p)));
   document.querySelectorAll("#ibar .chip").forEach(b => b.classList.toggle("on", st.inds.has(b.dataset.i)));
-  $("#ibar").style.display = $("#pbar").style.display = st.tab === "flow" || st.tab === "replay" ? "none" : "";  // 수급 지도는 자체 필터를 쓴다
-  if(st.tab === "flow"){  // 수급 지도: static/js/flowmap.js가 그린다(공개판에만 있다)
+  $("#ibar").style.display = $("#pbar").style.display = G[0] === "vc" || st.tab === "node" ? "" : "none";  // 산업·공정 필터는 밸류체인과 수주 흐름에서만
+  if(st.tab === "flow" || st.tab === "lead" || st.tab === "odd"){  // 수급 지도: static/js/flowmap.js가 그린다(공개판에만 있다)
     $("#main").innerHTML = `<div id="flowmap"></div>`;
-    if(window.Flowmap) Flowmap.mount($("#flowmap"), D); else $("#flowmap").textContent = "수급 지도는 공개판(사이트)에서만 볼 수 있습니다.";
+    if(window.Flowmap) Flowmap.mount($("#flowmap"), D, {flow:"map", lead:"lead", odd:"odd"}[st.tab]); else $("#flowmap").textContent = "수급 지도는 공개판(사이트)에서만 볼 수 있습니다.";
     return;
   }
   if(st.tab === "replay"){  // 장중 리플레이: static/js/replay.js가 그린다(공개판에만)
@@ -424,7 +432,7 @@ function render(){
 }
 function go(tab, center){ location.hash = "#/" + tab + (center ? "/" + encodeURIComponent(center) : ""); }
 function fromHash(){
-  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|node|replay)(?:\/(.+))?$/);
+  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|lead|odd|node|replay)(?:\/(.+))?$/);
   if(m){ st.tab = m[1]; if(m[2]){ const n = decodeURIComponent(m[2]); if(D.nodes[n]) st.center = n; } }
   if(!st.center) st.center = Object.keys(D.nodes).sort((a,b)=>degree(b)-degree(a))[0];
   render(); window.scrollTo(0,0);
@@ -433,6 +441,7 @@ function fromHash(){
 document.addEventListener("click", e => {
   const c = e.target.closest("[data-c]"); if(c){ go(st.tab==="ripple"||st.tab==="map"?st.tab:"splc", c.dataset.c); return; }
   const t = e.target.closest(".tab"); if(t){ go(t.dataset.t, st.center); return; }
+  const g = e.target.closest(".navb"); if(g){ go(GROUPS.find(x => x[0] === g.dataset.g)[2][0][0], st.center); return; }
   const x = e.target.closest("[data-sx]"); if(x){ st.sortx = !st.sortx; render(); return; }
   const p = e.target.closest(".chip"); if(!p) return;
   if("mx" in p.dataset) st.mx = st.mx.filter(n => n !== p.dataset.mx);
