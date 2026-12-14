@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612141448").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612141457").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -297,14 +297,15 @@ function mapDraw(){
         <text x="${sg<0 ? x0+w-6 : x0+6}" y="${n.y}" text-anchor="${sg<0?"end":"start"}">+ ${n.n}곳 더 보기</text></g>`;
     } else {
       const r = n.r, open = mp.open.has(n.id), bw = n.cnt ? 34 : 0;
-      const tx = x0 + 9 + (sg < 0 ? bw : 0), budget = w - 20 - bw;
+      const fd = window.Flowmap ? Flowmap.dot(n.name) : null, dw = fd ? 11 : 0;  // 수급 점(공개판에만): 색 = 강도×수급 위치
+      const tx = x0 + 9 + (sg < 0 ? bw : 0) + dw, budget = w - 20 - bw - dw;
       const nm = cut(n.name, budget, 12), rest = budget - tw(nm, 12) - 8;
       const mark = r.stage ? r.stage : r.type;  // 직접 납품이 아니면 품목 앞에 적는다: 협의·샘플(진행 단계), 파트너, 간접
       const it = rest > 36 ? cut((mark ? mark+" · " : "") + itemText(r), rest, 11) : "";
-      const tip = `${r.s} → ${r.c}: ${itemText(r)} · ${r.proc.join("·")} · ${r.type || "직접"}${r.stage ? " · 진행 중("+r.stage+")" : r.type==="파트너" ? "" : " 납품"}${r.end.length ? " · 최종 사용처 "+r.end.join(", ") : ""}${r.expo ? " · "+r.expo : ""} · 근거 ${allEv(r).map(x => x.kind+" "+x.date).join(", ")}${mc(n.name) ? " · 시총 "+cap(mc(n.name)) : ""}`;
+      const tip = `${r.s} → ${r.c}: ${itemText(r)} · ${r.proc.join("·")} · ${r.type || "직접"}${r.stage ? " · 진행 중("+r.stage+")" : r.type==="파트너" ? "" : " 납품"}${r.end.length ? " · 최종 사용처 "+r.end.join(", ") : ""}${r.expo ? " · "+r.expo : ""} · 근거 ${allEv(r).map(x => x.kind+" "+x.date).join(", ")}${mc(n.name) ? " · 시총 "+cap(mc(n.name)) : ""}${fd ? " · "+fd.tip : ""}`;
       nh += `<g class="mn co e-${ev(r.kind)[0]}${r.stage?" pend":r.type==="파트너"?" ptn":""}${mp.sel===n.id?" sel":""}" data-m="${id}"><title>${esc(tip)}</title>
         <rect class="bx" x="${x0}" y="${n.y-10}" width="${w}" height="20"/><rect class="br" x="${sg<0 ? x0+w-3 : x0}" y="${n.y-10}" width="3" height="20"/>
-        <text class="nm" x="${tx}" y="${n.y}">${esc(nm)}</text>${it?`<text class="it" x="${tx+tw(nm,12)+8}" y="${n.y}">${esc(it)}</text>`:""}
+        ${fd?`<circle class="fd" cx="${tx-dw+3}" cy="${n.y}" r="3.5" fill="${fd.col}"${fd.sig?` stroke="var(--text)" stroke-width="1"`:""}/>`:""}<text class="nm" x="${tx}" y="${n.y}">${esc(nm)}</text>${it?`<text class="it" x="${tx+tw(nm,12)+8}" y="${n.y}">${esc(it)}</text>`:""}
         ${n.cnt?`<g class="mb"><rect x="${sg<0 ? x0+4 : x0+w-34}" y="${n.y-7}" width="30" height="14"/><text x="${sg<0 ? x0+19 : x0+w-19}" y="${n.y}">${open?"−":"+"+n.cnt}</text></g>`:""}</g>`;
     }
   }
@@ -314,7 +315,7 @@ function mapDraw(){
 function mapInfo(){
   const el = $("#minfo"); if(!el) return;
   const n = mp.byId[mp.sel];
-  if(!n || !n.r){ el.innerHTML = `<span class="dt">기업을 누르면 그 기업의 공급사(왼쪽)·고객사(오른쪽)가 한 단계 더 펼쳐집니다. 끌어서 이동, 휠로 확대·축소.</span>`; return; }
+  if(!n || !n.r){ el.innerHTML = `<span class="dt">기업을 누르면 그 기업의 공급사(왼쪽)·고객사(오른쪽)가 한 단계 더 펼쳐집니다. 끌어서 이동, 휠로 확대·축소.${window.Flowmap && Flowmap.loaded() ? " 이름 앞 점은 수급 위치: 초록 강하고 수급 붙음 · 하늘 약한데 수급 붙음 · 주황 강한데 수급 빠짐 · 회색 약하고 수급 빠짐(흰 테두리는 신고가·급등·신저가·급락)." : ""}</span>`; return; }
   const r = n.r;
   el.innerHTML = `<span><b>${esc(r.s)}</b> → <b>${esc(r.c)}</b></span>${rel(r)}<span>${itemCell(r)}</span><span class="dt">${esc(r.proc.join("·"))}</span>${ex(r)}<span>${evfull(r)}</span>
     <a href="#/map/${encodeURIComponent(n.name)}">▶ ${esc(n.name)} 중심으로 보기</a><a href="#/splc/${encodeURIComponent(n.name)}">표로 보기</a>`;
@@ -403,6 +404,7 @@ function render(){
   }
   $("#main").innerHTML = {splc:viewSPLC, map:viewMap, ripple:viewRipple, matrix:viewMatrix, list:viewList}[st.tab]();
   if(st.tab === "map") mapMount();
+  if(st.tab === "map" && window.Flowmap && !Flowmap.loaded()) Flowmap.ready().then(ok => { if(ok && st.tab === "map" && $("#mg")) mapDraw(); });  // 수급 데이터가 오면 점을 입혀 다시 그린다
   if(window.Flowmap && (st.tab === "splc" || st.tab === "ripple")) Flowmap.decorate($("#main"), D, st.tab === "splc" ? st.center : null);  // 수급 점·수급 줄(공개판에만)
   const rs = $("#rsel"); if(rs) rs.onchange = () => go("ripple", rs.value);
   document.querySelectorAll("[data-lf]").forEach(x => x.onchange = () => { st.lf[x.dataset.lf] = x.value; render(); });

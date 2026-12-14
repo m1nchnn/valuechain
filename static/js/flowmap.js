@@ -253,5 +253,13 @@ function decorate(el, D, center){
   });
 }
 
-window.Flowmap = {mount(el, D){ st.el = el; st.D = D || st.D; draw(); load().then(draw); }, decorate};
+// 지도 탭: 노드 이름 앞에 찍을 수급 점(색·설명). 데이터가 아직 없거나 시세가 없는 회사는 null
+function dot(n){
+  const s = S(n); if(!s || s.rs == null) return null;
+  const q = quadOf(s);
+  return {col:QUAD[q][1], sig:s.sig, tip:`수급 ${QUAD[q][0]}${s.sig ? " · " + s.sig : ""} · 강도 ${sg(s.rs)} · 수급 ${sg(s.f)} · 20일 ${sg(s.r20)}% (${st.data.date})`};
+}
+
+window.Flowmap = {mount(el, D){ st.el = el; st.D = D || st.D; draw(); load().then(draw); }, decorate, dot,
+  loaded: () => !!st.data, ready: () => load().then(() => !!(st.data && st.data.stocks))};
 })();
