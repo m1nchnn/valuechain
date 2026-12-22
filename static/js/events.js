@@ -4,7 +4,7 @@
 (function(){
 "use strict";
 const VER = ((document.currentScript || {}).src || "").split("?v=")[1] || "";
-const KINDS = ["매크로", "미국 실적", "국내 실적", "수출", "수급", "뉴스"];
+const KINDS = ["매크로", "미국 실적", "국내 실적", "수출", "수급", "뉴스", "기업 일정"];
 const st = {el:null, D:null, ev:null, err:"", kind:"", sel:null, big:false, built:""};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const WD = "일월화수목금토";
@@ -41,6 +41,7 @@ function related(e){
     <div class="ev-cos">${e.cos.map(n => `<a class="chip" href="#/co/${encodeURIComponent(n)}">${esc(n)}</a>`).join("")}</div>`;
   if(e.k === "수출") return `<h5>이어 보기</h5><div class="ev-cos"><a class="chip" href="#/trade">수출 모니터에서 품목별 수출 보기 →</a></div>`;
   if(e.k === "매크로") return `<h5>이어 보기</h5><div class="ev-cos"><a class="chip" href="#/macro">거시·심리에서 금리·환율 위치 보기 →</a></div>`;
+  if(e.k === "기업 일정" && e.cos.length) return `<h5>${e.cos.length > 1 ? `해당 종목 ${e.cos.length}곳` : "해당 종목"}</h5><div class="ev-cos">${e.cos.map(n => `<a class="chip" href="#/co/${encodeURIComponent(n)}">${esc(n)}</a>`).join("")}</div>`;
   return e.cos.length ? `<h5>관련 종목</h5><div class="ev-cos">${e.cos.map(n => `<span class="chip" data-c="${esc(n)}">${esc(n)}</span>`).join("")}</div>` : "";
 }
 function detail(e){
@@ -76,7 +77,7 @@ function draw(){
   if(day) html += "</div></div>"; if(week) html += "</div>";
   if(!list.length) html += `<p class="fm-hint">조건에 맞는 일정이 없습니다.</p>`;
   html += `</div><div class="ev-side">${detail(st.ev[st.sel])}</div></div>
-    <p class="fm-hint">FOMC는 연준 일정표, 미국 지표는 FRED 발표 일정(아직 올라오지 않은 달은 빠져 있습니다), 미국 실적은 FMP 일정입니다. 국내 실적은 작년 같은 분기 잠정실적 공시일에서 52주 뒤로 잡은 예상이라 실제와 며칠 다를 수 있습니다. 미국 일정은 현지 날짜입니다. ${esc(st.built)} 수집.</p>`;
+    <p class="fm-hint">FOMC는 연준 일정표, 미국 지표는 FRED 발표 일정(아직 올라오지 않은 달은 빠져 있습니다), 미국 실적은 FMP 일정입니다. 기업 일정(유상증자 청약, 무상증자 권리락)은 예탁결제원 정보입니다. 국내 실적은 작년 같은 분기 잠정실적 공시일에서 52주 뒤로 잡은 예상이라 실제와 며칠 다를 수 있습니다. 미국 일정은 현지 날짜입니다. ${esc(st.built)} 수집.</p>`;
   const y = window.scrollY; el.innerHTML = html; window.scrollTo(0, y);
 }
 document.addEventListener("click", e => {

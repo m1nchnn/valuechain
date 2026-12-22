@@ -1,0 +1,25 @@
+/* 외국인·기관 탭 모양. 원본: 볼트 _system/tools/valuechain_flows.css (.tr-*, .fm-*, .chip, .mc-leg를 같이 쓴다) */
+#flows{display:grid;gap:14px;max-width:1280px}
+.fw-bar0{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.fw-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:start}
+.fw-card{padding:14px 16px}
+.fw-hint{margin:2px 0 8px;color:var(--muted);font:500 11.5px var(--sans)}
+.fw-t,.fw-th{width:100%;border-collapse:collapse;font:500 13px var(--sans)}
+.fw-t td{padding:4px 2px;border-top:1px solid var(--line2);white-space:nowrap}
+.fw-t td:nth-child(2){white-space:normal}
+.fw-t a{color:var(--text);text-decoration:none;font-weight:600}.fw-t a:hover{color:var(--amber);text-decoration:underline}
+.fw-i{width:20px;color:var(--muted);font-size:11.5px}
+.fw-t .num,.fw-th .num{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.fw-sub{color:var(--muted)!important;font-weight:500!important;font-size:11.5px}
+.fw-th{margin-top:10px;min-width:620px}
+.fw-th th{text-align:left;padding:5px 6px;font-weight:600;color:var(--text)}
+.fw-th thead th{color:var(--muted);font-size:11.5px;border-bottom:1px solid var(--line)}
+.fw-th td{padding:5px 6px;border-top:1px solid var(--line2)}
+.fw-bar{position:relative;height:8px;width:120px;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--edge) calc(50% - .5px),var(--edge) calc(50% + .5px),transparent calc(50% + .5px))}
+.fw-bar i{position:absolute;top:0;height:8px;border-radius:2px;opacity:.85}
+.fw-c{font-style:normal}
+.fw-l{fill:none;stroke-width:2;stroke-linejoin:round}
+.fw-f{stroke:var(--amber)}.fw-o{stroke:var(--orange)}
+.mc-leg i.fw-fi{background:var(--amber)}.mc-leg i.fw-oi{background:var(--orange)}
+@media (max-width:1000px){.fw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:640px){.fw-grid{grid-template-columns:1fr}}

@@ -86,6 +86,7 @@ function draw(){
   if(c.q || c.a) html += `<div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">실적</h4><span class="fm-mut">${esc(c.fs || "")} 재무제표 · 억 원 · DART 정기보고서</span><span class="tr-span">${[["q", "분기"], ["a", "연간"]].map(([k, l]) => `<button class="chip${st.mode === k ? " on" : ""}" data-cpm="${k}">${l}</button>`).join("")}</span></div>
     ${rows.length ? `<div class="cp-two">${barChart(rows, 1, "매출", st.mode === "q" ? "분기 3개월" : "연간")}${barChart(rows, 2, "영업이익", st.mode === "q" ? "분기 3개월" : "연간")}</div>${finTable(rows, rows, st.mode === "q")}` : `<p class="fm-hint">받은 실적이 없습니다.</p>`}
     <p class="fm-hint">분기 값은 보고서의 3개월 값이고, 결산 분기는 연간에서 3분기 누적을 뺀 값입니다. 순이익은 당기순이익(지배주주 몫만이 아님)이라 PER은 증권사 수치와 다를 수 있습니다.</p></div>`;
+  if(st.fw && st.fw.name === n) html += st.fw.html;   // 외국인·기관 수급(flows.js)
   // 다가오는 일정(일정 탭 데이터)
   if(st.evs && st.evs.name === n && st.evs.ev.length){ const dd = s => Math.round((new Date(s + "T00:00:00") - new Date(new Date().toDateString())) / 864e5);
     html += `<div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">다가오는 일정</h4><span class="fm-mut">일정 탭에서 자세히</span></div>
@@ -122,5 +123,6 @@ document.addEventListener("click", e => {
   if((x = q("cptr"))){ location.hash = "#/trade/" + encodeURIComponent(x.dataset.cptr); }
 });
 window.Company = {mount(el, D, name){ st.el = el; st.D = D; st.name = name; draw(); load().then(draw);
-  if(window.Events) Events.forCompany(name).then(ev => { st.evs = {name, ev}; draw(); }); }};
+  if(window.Events) Events.forCompany(name).then(ev => { st.evs = {name, ev}; draw(); });
+  const tk = (D.nodes[name] || {}).ticker; if(window.Flows && tk) Flows.company(tk).then(html => { st.fw = {name, html}; draw(); }); }};
 })();

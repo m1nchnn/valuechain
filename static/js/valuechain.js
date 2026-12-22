@@ -1,11 +1,12 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612221444").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612221617").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
 // 큰 메뉴: 홈(수급 지도) · 시장 · 발굴 · 밸류체인. 수급 지도·리플레이·발굴 화면은 공개판에만 있어 PC판은 공급망에서 시작한다
 const GROUPS = [
-  ["home","홈",[["flow","수급 지도","어느 테마에 돈이 붙고 있는지 한눈에 봅니다. 종목은 회사 본업 기준으로 테마에 넣었습니다. 오른쪽일수록 시장보다 강하고, 위쪽일수록 오르는 날에 거래대금이 붙습니다."]]],
+  ["home","홈",[["flow","수급 지도","어느 테마에 돈이 붙고 있는지 한눈에 봅니다. 종목은 회사 본업 기준으로 테마에 넣었습니다. 오른쪽일수록 시장보다 강하고, 위쪽일수록 오르는 날에 거래대금이 붙습니다."],
+    ["inv","외국인·기관","외국인과 기관이 어느 테마와 종목을 사고파는지 시가총액 대비 순매수로 봅니다. 신용 잔고·공매도·목표주가 괴리도 함께 봅니다."]]],
   ["market","시장",[["replay","장중 리플레이","그날 지수 움직임 위에 증권 속보를 시각대로 찍어 다시 돌려 봅니다."],
     ["issue","이슈 포착","최근 며칠 증권 속보를 이야기 단위로 묶어 무슨 일이 있었고 어떤 소식이 흐름을 바꿨는지 봅니다."],
     ["chain","사건 지도","이야기마다 소식을 시간순으로 놓고, 한 이야기가 다른 이야기로 번진 연결을 화살표로 봅니다."],
@@ -488,6 +489,11 @@ function render(){
     if(window.Trade) Trade.mount($("#trade"), D, st.arg); else $("#trade").textContent = "수출 모니터는 공개판(사이트)에서만 볼 수 있습니다.";
     return;
   }
+  if(st.tab === "inv"){  // 외국인·기관: static/js/flows.js가 그린다(공개판에만)
+    $("#main").innerHTML = `<div id="flows"></div>`;
+    if(window.Flows) Flows.mount($("#flows"), D); else $("#flows").textContent = "외국인·기관 수급은 공개판(사이트)에서만 볼 수 있습니다.";
+    return;
+  }
   if(st.tab === "issue" || st.tab === "chain"){  // 이슈 포착·사건 지도: static/js/issues.js가 그린다(공개판에만)
     $("#main").innerHTML = `<div id="issues"></div>`;
     if(window.Issues) Issues.mount($("#issues"), D, st.tab, st.arg); else $("#issues").textContent = "이슈 포착은 공개판(사이트)에서만 볼 수 있습니다.";
@@ -520,7 +526,7 @@ function render(){
 }
 function go(tab, center){ location.hash = "#/" + tab + (center ? "/" + encodeURIComponent(center) : ""); }
 function fromHash(){
-  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|lead|odd|node|replay|trade|co|issue|chain|cal|macro)(?:\/(.+))?$/);
+  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|lead|odd|node|replay|trade|co|issue|chain|cal|macro|inv)(?:\/(.+))?$/);
   st.arg = null;
   if(m){ st.tab = m[1]; if(m[2]){ const n = decodeURIComponent(m[2]); st.arg = n; if(D.nodes[n]) st.center = n; } }
   if(!st.center) st.center = Object.keys(D.nodes).sort((a,b)=>degree(b)-degree(a))[0];

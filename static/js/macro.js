@@ -66,11 +66,12 @@ function draw(){
     <div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">장단기 금리차</h4><span class="tr-span">${D.spread.map((x, i) => `<button class="chip${st.sp === i ? " on" : ""}" data-mcs="${i}">${esc(x.name)}</button>`).join("")}</span></div>
       <div class="mc-sv"><b style="color:${s.last < 0 ? "var(--blue)" : "var(--text)"}">${s.last > 0 ? "+" : ""}${s.last.toFixed(2)}%p</b><span>${s.last < 0 ? "역전" : "정상"} · 한 달 전 ${s.m1 > 0 ? "+" : ""}${s.m1.toFixed(2)}%p · 최근 2년</span></div>${spreadChart(s)}
       <p class="fm-hint">금리차가 0 아래(역전)로 내려가면 경기 둔화 신호로 읽습니다.</p></div></div>
+    ${st.funds || ""}
     <p class="fm-hint">자료: FRED(세인트루이스 연은). 미국 장 마감 다음 날 반영되고 지표마다 기준일이 다를 수 있습니다. 하이일드 스프레드는 ICE BofA 지수, 달러 지수는 연준의 광의 지수입니다. ${esc(D.built)} 수집.</p>`;
 }
 document.addEventListener("click", e => {
   if(!st.el || !st.el.contains(e.target)) return;
   const x = e.target.closest("[data-mcs]"); if(x){ st.sp = +x.dataset.mcs; draw(); }
 });
-window.Macro = {mount(el){ st.el = el; draw(); load().then(draw); }};
+window.Macro = {mount(el){ st.el = el; draw(); load().then(draw); if(window.Flows) Flows.funds().then(h => { st.funds = h; draw(); }); }};
 })();

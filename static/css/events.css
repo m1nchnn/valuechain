@@ -20,7 +20,7 @@
 .ev-item.on{background:var(--soft);border-color:var(--amber)}
 .ev-k{flex:none;font:700 11px var(--sans);border-radius:5px;padding:2px 6px;background:var(--panel2);color:var(--text2);border:1px solid var(--line)}
 .ev-k.k0{color:var(--purple);border-color:var(--purple)}.ev-k.k1{color:var(--blue);border-color:var(--blue)}.ev-k.k2{color:var(--amber);border-color:var(--amber)}
-.ev-k.k3{color:var(--orange);border-color:var(--orange)}.ev-k.k4{color:var(--muted)}.ev-k.k5{color:var(--yellow);border-color:var(--yellow)}
+.ev-k.k3{color:var(--orange);border-color:var(--orange)}.ev-k.k4{color:var(--muted)}.ev-k.k5{color:var(--yellow);border-color:var(--yellow)}.ev-k.k6{color:var(--cyan);border-color:var(--cyan)}
 .ev-side{position:sticky;top:12px}
 .ev-detail{padding:18px 20px}
 .ev-dh{display:flex;gap:6px;align-items:center}
