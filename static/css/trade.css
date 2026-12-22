@@ -1,0 +1,43 @@
+/* 수출 모니터 탭 모양. 원본: 볼트 _system/tools/valuechain_trade.css (수급 지도의 .fm-*를 같이 쓴다) */
+.tr-wrap{display:grid;grid-template-columns:340px minmax(0,1fr);gap:16px;align-items:start}
+.tr-list{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);max-height:calc(100vh - 150px);overflow-y:auto;position:sticky;top:70px}
+.tr-row{display:flex;gap:10px;align-items:center;padding:9px 14px;border-bottom:1px solid var(--line2);cursor:pointer}
+.tr-row:last-child{border-bottom:0}
+.tr-row:hover{background:var(--hover)}
+.tr-row.on{background:var(--soft);box-shadow:inset 3px 0 0 var(--amber)}
+.tr-n{flex:1 1 auto;min-width:0}
+.tr-n b{display:block;font:700 14px/1.3 var(--sans);letter-spacing:-.2px}
+.tr-n small,.tr-v small{display:block;color:var(--muted);font:500 11.5px/1.4 var(--sans);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tr-sp{flex:none;width:72px;height:24px}
+.tr-sp polyline{fill:none;stroke-width:1.6;stroke-linejoin:round}
+.tr-v{flex:none;width:78px;text-align:right}
+.tr-v b{font:800 14px var(--sans)}
+.tr-card{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);box-shadow:var(--shadow);padding:18px 20px}
+.tr-top{display:flex;gap:6px 12px;align-items:baseline;flex-wrap:wrap}
+.tr-top h3{margin:0;font:800 22px/1.2 var(--sans);letter-spacing:-.5px}
+.tr-span{margin-left:auto;display:flex;gap:4px}
+.tr-kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 4px}
+.tr-k{border:1px solid var(--line2);background:var(--panel2);border-radius:12px;padding:10px 12px}
+.tr-k span{display:block;color:var(--muted);font:600 12px var(--sans)}
+.tr-k b{display:block;font:800 21px/1.3 var(--sans);letter-spacing:-.5px}
+.tr-k small{display:block;color:var(--muted);font:500 11.5px var(--sans)}
+.tr-h{margin:16px 0 6px;font:800 14px var(--sans)}
+.tr-h .fm-mut{font-weight:500;margin-left:6px}
+.tr-svg{max-width:none;box-shadow:none}
+.tr-bar{fill:var(--edge)}
+.tr-bar.cur{fill:var(--amber)}
+.tr-bar.last{fill:var(--yellow)}
+.tr-bar:hover{opacity:.75}
+.tr-yr{font-weight:700}
+.tr-pl{fill:none;stroke:var(--cyan);stroke-width:1.8;stroke-linejoin:round}
+.tr-pt{fill:var(--cyan)}
+.tr-two{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:8px 24px}
+.tr-t{width:100%;border-collapse:collapse;font-size:13px}
+.tr-t th{color:var(--muted);font:600 11.5px var(--sans);text-align:left;padding:3px 6px;border-bottom:1px solid var(--line)}
+.tr-t td{padding:5px 6px;border-bottom:1px solid var(--line2);white-space:nowrap}
+.tr-t .num{text-align:right}
+.tr-bc{width:34%}
+.tr-bc i{display:block;height:8px;border-radius:4px;background:var(--amber-dim);min-width:2px}
+.tr-cos{display:flex;gap:6px;flex-wrap:wrap}
+.tr-co{font:500 13px var(--sans);border:1px dashed var(--line);border-radius:999px;padding:3px 12px;color:var(--text2)}
+@media (max-width:900px){.tr-wrap{grid-template-columns:1fr}.tr-list{position:static;max-height:320px}.tr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.tr-two{grid-template-columns:1fr}.tr-span{margin-left:0}}
