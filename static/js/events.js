@@ -32,7 +32,7 @@ function related(e){
   const D = st.D, N = D.nodes;
   if(e.k === "미국 실적" && e.cos[0]){   // 그 회사에 납품하는 국내 상장사(시총 순)
     const seen = new Map();
-    D.rows.forEach(r => { if(r.c === e.cos[0] && N[r.s] && N[r.s].mcap && !seen.has(r.s)) seen.set(r.s, r.item || ""); });
+    D.rows.forEach(r => { if(r.c === e.cos[0] && N[r.s] && N[r.s].ticker && N[r.s].mcap && !seen.has(r.s)) seen.set(r.s, r.item || ""); });
     const sup = [...seen].sort((a, b) => N[b[0]].mcap - N[a[0]].mcap).slice(0, 10);
     return `<h5>관련 종목과 영향 경로</h5><p class="ev-path"><span class="chip" data-c="${esc(e.cos[0])}">${esc(e.cos[0])}</span> 의 주문 전망이 바뀌면 → 납품하는 국내 회사 ${seen.size}곳</p>
       <div class="ev-cos">${sup.map(([n, item]) => `<span class="chip" data-c="${esc(n)}">${esc(n)}${item ? `<small> · ${esc(item.length > 14 ? item.slice(0, 14) + "…" : item)}</small>` : ""}</span>`).join("") || `<span class="fm-mut">관계표에 납품 관계가 없습니다.</span>`}</div>`;

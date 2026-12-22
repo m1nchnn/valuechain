@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612221654").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612221719").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -21,7 +21,7 @@ const GROUPS = [
     ["ripple","파급","한 회사에 일이 생기면 영향받는 종목을 차수별로 봅니다."],["matrix","매트릭스","공급사와 주요 고객사를 표로 놓고 겹치는 고객을 봅니다."],
     ["list","전체 관계","관계표 전체를 검색하고 걸러 봅니다."]]]];
 const groupOf = t => GROUPS.find(g => g[2].some(x => x[0] === t)) || GROUPS[3];
-const st = {tab:window.Flowmap ? "flow" : "splc", center:null, inds:new Set(), procs:new Set(), listq:"", sortx:false, rows:new Set(), more:new Set(), fopen:false, hist:(() => { try{ return JSON.parse(localStorage.getItem("vc-hist")) || []; }catch(e){ return []; } })(), mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
+const st = {tab:window.Flowmap ? "flow" : "splc", center:null, inds:new Set(), procs:new Set(), listq:"", peer:false, rows:new Set(), more:new Set(), fopen:false, hist:(() => { try{ return JSON.parse(localStorage.getItem("vc-hist")) || []; }catch(e){ return []; } })(), mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
 const IDX = {s:{}, c:{}};  // IDX.s[회사] = 그 회사의 공급사 줄, IDX.c[회사] = 그 회사의 고객사 줄
 for(const r of D.rows){ (IDX.s[r.c] = IDX.s[r.c] || []).push(r); (IDX.c[r.s] = IDX.c[r.s] || []).push(r); }
 // 근거 종류 → [색 묶음, 강도 순서(작을수록 단단함)]
@@ -75,6 +75,21 @@ function ex(r){ return r.xb ? `<span title="${esc(r.expo)}"><span class="xb">${e
 function procOk(r){ return (!st.inds.size || r.ind.some(i => st.inds.has(i))) && (!st.procs.size || r.proc.some(p => st.procs.has(p))); }
 function mc(n){ return (D.nodes[n]||{}).mcap || 0; }
 function byStrength(who){ return (a,b) => rank(a)-rank(b) || ev(a.kind)[1]-ev(b.kind)[1] || mc(b[who])-mc(a[who]); }
+// 규모: 시가총액(해외 상장사는 원화로 바꾼 값). 시총이 없는 비상장·공공기관은 관계표에서 그 회사에 납품하는 공급사 수로 어림한다(3곳 이상일 때 1곳 = 1조 원):
+// 삼성디스플레이·한국수력원자력·방위사업청 같은 큰 발주처가 소형 상장사 아래로 밀리지 않게 하는 값이고 화면에 숫자로 보이지는 않는다
+const DEG = {}; for(const r of D.rows) if(!r.stage) DEG[r.c] = (DEG[r.c]||0)+1;
+function size(n){ return mc(n) || (DEG[n] >= 3 ? DEG[n]*1e12 : 0); }
+function shr(r){ return r.xb === "매출 비중" ? (r.xv||0) : 0; }
+// 지도·공급망 표에서 줄 세우는 순서(회사마다 같은 규칙). 이 회사 기준(기본): 고객사는 이 회사 매출에서 차지하는 비중이 공시된 곳 → 큰 회사, 공급사는 큰 회사부터.
+// 상대 회사 기준(st.peer): 공급사를 그 회사 매출에서 이 회사가 차지하는 비중 순으로. 고객사의 매입 비중은 공시되지 않아 고객사 순서는 같다
+function byView(who){ return (a,b) => rank(a)-rank(b) || (who === "c" || st.peer ? shr(b)-shr(a) : 0) || size(b[who])-size(a[who]) || ev(a.kind)[1]-ev(b.kind)[1]; }
+const SEG = D.segs || {};
+function segsOf(c, rows){  // 공급사를 가운데 회사의 사업부별로: [[사업부, 줄, 설명]]. 공급사가 붙은 사업부가 둘 이상일 때만
+  const s = SEG[c]; if(!s) return null;
+  const m = {}; for(const r of rows) (m[r.seg || s.rest] = m[r.seg || s.rest] || []).push(r);
+  const named = s.list.filter(x => m[x.n]); if(named.length < 2) return null;
+  return named.map(x => [x.n, m[x.n], x.p]).concat(m[s.rest] ? [[s.rest, m[s.rest], "전사 공통 구매이거나 품목만으로 사업부를 가릴 수 없는 곳"]] : []);
+}
 function resolve(q){
   q = q.trim().toLowerCase(); if(!q) return null;
   for(const [n,v] of Object.entries(D.nodes)) if(n.toLowerCase()===q || v.ticker===q || (v.alias||[]).includes(q)) return n;
@@ -104,6 +119,7 @@ function about(c, v){  // 뭐 하는 회사인지: KRX 상장법인 목록의 �
   // 위키에 적어 둔 설명(sector)이 있으면 그것이 소개다. 없을 때만 KRX 주요제품을 쓰고, 업종은 '분류'라고 밝혀 작게 둔다
   return `<div class="about">${v.sector ? "" : (v.prod ? `<b>${esc(v.prod)}</b>` : "") + (v.biz ? `<span>KRX 업종 분류: ${esc(v.biz)}</span>` : "")}${items.length ? `<span>관계표의 납품 품목: ${esc(items.join(" · "))}</span>` : ""}</div>`;
 }
+const VIEWTIP = "이 회사 기준: 큰 회사부터 세웁니다. 고객사는 이 회사 매출에서 차지하는 비중이 공시된 곳이 먼저입니다. 상대 회사 기준: 공급사를 그 회사 매출에서 이 회사가 차지하는 비중이 큰 순서로 세웁니다. 고객사가 사 가는 금액에서 이 회사가 차지하는 비중은 공시되지 않아 고객사 순서는 같습니다.";
 const BUY = "이 회사 제품을 사다 쓰는 곳";
 function isBuyer(r){ return (r.src||"").includes("주요 매입처"); }
 // 고객사 칸에서 '주요 수요처'와 따로 묶는 관계: 유통사·상사(되파는 곳), 위탁생산 고객(생산을 맡기는 곳), 그 밖에 이 회사를 '주요 매입처'로 적은 곳
@@ -119,8 +135,7 @@ function trail(){  // 뒤로 가기 + 최근 본 기업
 }
 function viewSPLC(){
   const c = st.center, v = D.nodes[c]||{};
-  // 노출 정렬: 고객 한 곳의 매출 비중으로 비교할 수 있는 값(기준 '매출 비중')만 같은 기준으로 줄 세운다
-  const cmp = who => st.sortx ? (a,b) => (b.xb==="매출 비중")-(a.xb==="매출 비중") || (b.xb==="매출 비중" ? (b.xv||0)-(a.xv||0) : 0) || byStrength(who)(a,b) : byStrength(who);
+  const cmp = byView;
   const sup = D.rows.filter(r => r.c===c && procOk(r)).sort(cmp("s"));
   const cus = D.rows.filter(r => r.s===c && procOk(r)).sort(cmp("c"));
   // 한 줄: 회사 · 품목 · 노출 막대 · 시총. 근거·공정·단계는 줄을 눌렀을 때 펼친다
@@ -128,20 +143,26 @@ function viewSPLC(){
     return `<tr class="row ${r.stage?"pend":r.type==="파트너"?"ptn":""}${open?" open":""}" data-row="${esc(k)}"><td>${co(r[who])}${r.stage ? ` <span class="stg">${esc(r.stage)}</span>` : r.type ? ` <span class="rt ${r.type==="파트너"?"ptn":"ind"}">${esc(r.type)}</span>` : ""}</td>
       <td class="it">${esc(itemText(r))}</td><td>${exBar(r)}</td><td class="num"><span class="pr">${cap(mc(r[who]))}</span></td><td class="chev">${open?"▴":"▾"}</td></tr>`
       + (open ? `<tr class="det"><td colspan="5"><div class="detg"><div><b>품목</b>${itemCell(r)}</div><div><b>공정 · 관계</b>${esc(r.proc.join("·"))}${rel(r)}</div>${r.xb ? `<div><b>노출</b>${ex(r)}<div class="sub">${esc(r.expo)}</div></div>` : ""}<div><b>근거</b>${evfull(r)}</div></div></td></tr>` : ""); };
-  // 목록: 공정·산업별로 묶고 묶음마다 5곳까지만 먼저 보여 준다(8곳 이하거나 묶음이 하나면 그냥 나열)
+  // 목록: 공정·산업별로 묶고 묶음마다 5곳까지만 먼저 보여 준다(8곳 이하거나 묶음이 하나면 그냥 나열). 공급사는 사업부 표가 있는 회사면 사업부 → 공정 두 단계로 묶는다
   const side = (rows, who, title) => {
     if(!rows.length) return `<section class="pane" id="p-${who}"><h3>${title}</h3><div class="empty">관계표에 없음</div></section>`;
-    const m = {}; rows.forEach(r => (m[r.proc[0]||"기타"] = m[r.proc[0]||"기타"] || []).push(r));
-    let gl = Object.entries(m).sort((a,b) => b[1].length-a[1].length);
-    // 고객사 칸: 상대 회사가 자기 보고서의 '주요 매입처'로 이 회사를 적은 관계는 수요처가 아니라 이 회사 물건을 사다 쓰는 곳(유통·파운드리 이용)이다
-    const buy = who === "c" ? rows.filter(r => sideOf(r)).sort((a,b) => mc(b.c)-mc(a.c)) : [], main = buy.length ? rows.filter(r => !sideOf(r)) : rows;
-    const flat = !buy.length && (gl.length < 2 || rows.length <= 8); if(flat) gl = [["", rows]];
-    if(buy.length){ const m2 = {}; main.forEach(r => (m2[r.proc[0]||"기타"] = m2[r.proc[0]||"기타"] || []).push(r));
-      gl = (main.length > 8 && Object.keys(m2).length > 1 ? Object.entries(m2).sort((a,b) => b[1].length-a[1].length) : main.length ? [["주요 수요처", main]] : []).concat([DG, FG, BUY].map(g => [g, buy.filter(r => sideOf(r) === g)]).filter(x => x[1].length)); }
-    const body = gl.map(([g, list]) => { const key = who+"|"+g, all = flat || st.more.has(key);
-      return (g ? `<tr class="grp${SIDE[g] ? " buy" : ""}"><td colspan="5"><b>${esc(g)}</b><span>${list.length}곳${SIDE[g] ? " · "+SIDE[g] : ""}</span></td></tr>` : "") + (all ? list : list.slice(0,5)).map(r => line(r, who)).join("")
-        + (!flat && list.length > 5 ? `<tr class="more"><td colspan="5"><button class="lnk" data-more="${esc(key)}">${all ? "접기 ▴" : `＋ ${list.length-5}곳 더 보기`}</button></td></tr>` : ""); }).join("");
-    return `<section class="pane" id="p-${who}"><h3>${title} <span>${tally(rows)} · <button class="lnk" data-sx="1" title="'매출 비중'(그 고객 한 곳이 공급사 매출에서 차지하는 비율)이 큰 순서로 위에 모읍니다. 최대 계약/매출 등 다른 기준 값은 순서를 매기지 않습니다">${st.sortx ? "매출 비중순 ✓" : "매출 비중순으로"}</button></span></h3>
+    const sg = who === "s" ? segsOf(c, rows) : null;
+    const block = (rows, pre) => {
+      const m = {}; rows.forEach(r => (m[r.proc[0]||"기타"] = m[r.proc[0]||"기타"] || []).push(r));
+      let gl = Object.entries(m).sort((a,b) => b[1].length-a[1].length);
+      // 고객사 칸: 상대 회사가 자기 보고서의 '주요 매입처'로 이 회사를 적은 관계는 수요처가 아니라 이 회사 물건을 사다 쓰는 곳(유통·파운드리 이용)이다
+      const buy = who === "c" ? rows.filter(r => sideOf(r)).sort((a,b) => size(b.c)-size(a.c)) : [], main = buy.length ? rows.filter(r => !sideOf(r)) : rows;
+      const flat = !buy.length && (gl.length < 2 || rows.length <= 8), whole = flat && !(pre && rows.length > 8); if(flat) gl = [["", rows]];
+      if(buy.length){ const m2 = {}; main.forEach(r => (m2[r.proc[0]||"기타"] = m2[r.proc[0]||"기타"] || []).push(r));
+        gl = (main.length > 8 && Object.keys(m2).length > 1 ? Object.entries(m2).sort((a,b) => b[1].length-a[1].length) : main.length ? [["주요 수요처", main]] : []).concat([DG, FG, BUY].map(g => [g, buy.filter(r => sideOf(r) === g)]).filter(x => x[1].length)); }
+      return gl.map(([g, list]) => { const key = who+"|"+pre+g, all = whole || st.more.has(key);
+        return (g ? `<tr class="grp${SIDE[g] ? " buy" : ""}"><td colspan="5"><b>${esc(g)}</b><span>${list.length}곳${SIDE[g] ? " · "+SIDE[g] : ""}</span></td></tr>` : "") + (all ? list : list.slice(0,5)).map(r => line(r, who)).join("")
+          + (!whole && list.length > 5 ? `<tr class="more"><td colspan="5"><button class="lnk" data-more="${esc(key)}">${all ? "접기 ▴" : `＋ ${list.length-5}곳 더 보기`}</button></td></tr>` : ""); }).join("");
+    };
+    const body = sg ? sg.map(([name, list, tip]) => `<tr class="seg"><td colspan="5"><b>${esc(name)}</b><span>${list.length}곳 · ${esc(tip)}</span></td></tr>` + block(list, name+"|")).join("") : block(rows, "");
+    const dir = who === "s" ? ` · <button class="lnk" data-sx="1" title="${VIEWTIP}">보는 방향: ${st.peer ? "상대 회사 기준" : "이 회사 기준"} ⇄</button>` : "";
+    const note = sg ? `<p class="segnote">사업부 이름은 <a href="${esc(SEG[c].url)}" target="_blank" rel="noopener">${esc(c)} ${esc(SEG[c].asof)}</a>의 구분입니다. 어느 사업부의 구매인지는 보고서에 없어 품목·공정으로 나눴고, 가릴 수 없는 곳은 '${esc(SEG[c].rest)}'에 뒀습니다.</p>` : "";
+    return `<section class="pane" id="p-${who}"><h3>${title} <span>${tally(rows)}${dir}</span></h3>${note}
       <div class="scroll"><table class="sp"><tbody>${body}</tbody></table></div></section>`; };
   // 요약: 매출 비중이 큰 상대, 공정 분포
   const share = rows => rows.filter(r => r.xb==="매출 비중" && !r.stage).sort((a,b) => (b.xv||0)-(a.xv||0)).slice(0,4);
@@ -281,7 +302,7 @@ function viewList(){
 }
 // ── 지도: 가운데 기업에서 공급사(왼쪽)·고객사(오른쪽)를 가지처럼 펼친다
 const mp = {center:null, open:new Set(), all:new Set(), shut:new Set(), sel:null, tf:null, nodes:[], byId:{}};
-const MW = {root:176, grp:116, co:230, more:230}, MGAP = 48, MROW = 24;
+const MW = {root:176, seg:196, grp:116, co:230, more:230}, MGAP = 48, MROW = 24;
 function links(name, side, filt){
   // side "s" = name의 공급사, "c" = name의 고객사. 상대 회사마다 가장 단단한 줄 하나만
   const best = {}, cmp = byStrength(side);
@@ -290,7 +311,7 @@ function links(name, side, filt){
     const o = r[side]; if(o === name) continue;
     if(!best[o] || cmp(r, best[o]) < 0) best[o] = r;
   }
-  return Object.values(best).sort(cmp);
+  return Object.values(best).sort(byView(side));
 }
 function tw(s, fs){ let w = 0; for(const ch of String(s)){ const c = ch.codePointAt(0); w += c > 0x2e7f ? 1 : c === 32 ? .3 : (c >= 48 && c <= 57) || (c >= 65 && c <= 90) ? .66 : .56; } return w*fs; }
 function cut(s, px, fs){ s = String(s); if(tw(s, fs) <= px) return s; let o = ""; for(const ch of s){ if(tw(o+ch+"…", fs) > px) break; o += ch; } return o ? o+"…" : ""; }
@@ -307,21 +328,29 @@ function mapTree(side){
     if(rs.length > show.length) out.push({id:pid+">+", type:"more", pid, side, n:rs.length-show.length, kids:[]});
     return out;
   };
-  if(rows.length > 10){ // 많으면 공정별로 묶는다
+  const procs = (rs, pid) => {  // 공정별 묶음
     const g = {};
-    for(const r of rows){ const p = (st.procs.size && r.proc.find(x => st.procs.has(x))) || r.proc[0] || "기타"; (g[p] = g[p] || []).push(r); }
-    root.kids = Object.entries(g).sort((a,b) => b[1].length-a[1].length).map(([p, rs]) => {
-      const id = side + ">#" + p, shut = mp.shut.has(id);
-      return {id, type:"grp", name:p, side, n:rs.length, shut, kids: shut ? [] : capped(rs, id, lim, [c])};
+    for(const r of rs){ const p = (st.procs.size && r.proc.find(x => st.procs.has(x))) || r.proc[0] || "기타"; (g[p] = g[p] || []).push(r); }
+    return Object.entries(g).sort((a,b) => b[1].length-a[1].length).map(([p, list]) => {
+      const id = pid + ">#" + p, shut = mp.shut.has(id);
+      return {id, type:"grp", name:p, side, n:list.length, shut, kids: shut ? [] : capped(list, id, lim, [c])};
     });
-  } else root.kids = capped(rows, side, 99, [c]);
+  };
+  const sg = side === "s" && rows.length > 10 ? segsOf(c, rows) : null;
+  if(sg) root.kids = sg.map(([name, list, tip]) => {  // 사업부 표가 있는 회사의 공급사: 사업부 → (많으면) 공정
+    const id = side + ">@" + name, shut = mp.shut.has(id), many = list.length > 10 && new Set(list.map(r => r.proc[0] || "기타")).size > 1;
+    return {id, type:"seg", name, tip, side, n:list.length, shut, kids: shut ? [] : many ? procs(list, id) : capped(list, id, lim, [c])};
+  });
+  else if(rows.length > 10) root.kids = procs(rows, side);  // 많으면 공정별로 묶는다
+  else root.kids = capped(rows, side, 99, [c]);
   return root;
 }
 function mapInit(){
   // 처음에는 한 화면에 들어오게: 묶음이 많으면 큰 묶음부터 펼치고 나머지는 접어 둔다
   Object.assign(mp, {center:st.center, open:new Set(), all:new Set(), shut:new Set(), sel:null, tf:null});
   for(const side of ["s", "c"]){
-    const gs = mapTree(side).kids.filter(n => n.type === "grp");
+    const gs = [], walk = ns => { for(const n of ns){ if(n.type === "grp" || (n.type === "seg" && !n.kids.some(k => k.type === "grp"))) gs.push(n); else if(n.type === "seg") walk(n.kids); } };
+    walk(mapTree(side).kids);
     let rows = gs.length;
     for(const g of gs){ const need = g.kids.length - 1; if(g === gs[0] || rows + need <= 28) rows += need; else mp.shut.add(g.id); }
   }
@@ -352,6 +381,10 @@ function mapDraw(){
     }
     if(n.type === "root"){
       nh += `<g class="mn root"><rect class="bx" x="${x0}" y="${n.y-18}" width="${w}" height="36"/><text x="${n.x}" y="${n.y}" text-anchor="middle">${esc(cut(n.name, w-16, 14))}</text></g>`;
+    } else if(n.type === "seg"){
+      const nm = cut(n.name, w-50, 12.5), pw = w - 50 - tw(nm, 12.5) - 8;
+      nh += `<g class="mn seg" data-m="${id}"><title>${esc(n.name)} ${n.n}곳 · ${esc(n.tip)} (누르면 접기·펴기)</title><rect class="bx" x="${x0}" y="${n.y-11}" width="${w}" height="22"/>
+        <text x="${x0+9}" y="${n.y}">${esc(nm)}</text>${pw > 30 ? `<text class="it" x="${x0+9+tw(nm,12.5)+7}" y="${n.y}">${esc(cut(n.tip, pw, 10.5))}</text>` : ""}<text x="${x0+w-9}" y="${n.y}" text-anchor="end">${n.shut?"+ ":""}${n.n}</text></g>`;
     } else if(n.type === "grp"){
       nh += `<g class="mn grp" data-m="${id}"><title>${esc(n.name)} ${n.n}곳 (누르면 접기·펴기)</title><rect class="bx" x="${x0}" y="${n.y-10}" width="${w}" height="20"/>
         <text x="${x0+8}" y="${n.y}">${esc(n.name)}</text><text x="${x0+w-8}" y="${n.y}" text-anchor="end">${n.shut?"+ ":""}${n.n}</text></g>`;
@@ -364,7 +397,7 @@ function mapDraw(){
       const tx = x0 + 9 + (sg < 0 ? bw : 0) + dw, budget = w - 20 - bw - dw;
       const nm = cut(n.name, budget, 12), rest = budget - tw(nm, 12) - 8;
       const mark = r.stage ? r.stage : r.type;  // 직접 납품이 아니면 품목 앞에 적는다: 협의·샘플(진행 단계), 파트너, 간접
-      const it = rest > 36 ? cut((mark ? mark+" · " : "") + itemText(r), rest, 11) : "";
+      const it = rest > 36 ? cut((shr(r) ? "비중 "+r.xt+" · " : "") + (mark ? mark+" · " : "") + itemText(r), rest, 11) : "";
       const tip = `${r.s} → ${r.c}: ${itemText(r)} · ${r.proc.join("·")} · ${r.type || "직접"}${r.stage ? " · 진행 중("+r.stage+")" : r.type==="파트너" ? "" : " 납품"}${r.end.length ? " · 최종 사용처 "+r.end.join(", ") : ""}${r.expo ? " · "+r.expo : ""} · 근거 ${allEv(r).map(x => x.kind+" "+x.date).join(", ")}${mc(n.name) ? " · 시총 "+cap(mc(n.name)) : ""}${fd ? " · "+fd.tip : ""}`;
       nh += `<g class="mn co e-${ev(r.kind)[0]}${r.stage?" pend":r.type==="파트너"?" ptn":""}${mp.sel===n.id?" sel":""}" data-m="${id}"><title>${esc(tip)}</title>
         <rect class="bx" x="${x0}" y="${n.y-10}" width="${w}" height="20"/><rect class="br" x="${sg<0 ? x0+w-3 : x0}" y="${n.y-10}" width="3" height="20"/>
@@ -401,7 +434,7 @@ function mapZoom(f, cx, cy){
 function mapClick(id){
   const n = mp.byId[id]; if(!n) return;
   const aid = n.type === "more" ? n.par.id : id, a = mp.byId[aid], ax = a.x, ay = a.y;
-  if(n.type === "grp") mp.shut.has(id) ? mp.shut.delete(id) : mp.shut.add(id);
+  if(n.type === "grp" || n.type === "seg") mp.shut.has(id) ? mp.shut.delete(id) : mp.shut.add(id);
   else if(n.type === "more") mp.all.add(n.pid);
   else if(n.type === "co"){ mp.sel = id; if(n.cnt) mp.open.has(id) ? mp.open.delete(id) : mp.open.add(id); }
   else return;
@@ -413,7 +446,7 @@ function mapClick(id){
 function mapTool(a){
   const b = $("#mbox").getBoundingClientRect();
   if(a === "in" || a === "out") return mapZoom(a === "in" ? 1.3 : 1/1.3, b.width/2, b.height/2);
-  if(a === "all"){ mp.shut.clear(); for(const n of mp.nodes) if(n.type === "grp") mp.all.add(n.id); }
+  if(a === "all"){ mp.shut.clear(); for(const n of mp.nodes) if(n.type === "grp" || n.type === "seg") mp.all.add(n.id); }
   if(a === "deep"){ for(const n of mp.nodes) if(n.type === "co" && n.par.type !== "co" && n.cnt) mp.open.add(n.id); }
   if(a === "reset") mapInit();
   if(a !== "fit") mapDraw();
@@ -424,9 +457,9 @@ function viewMap(){
   if(mp.center !== c) mapInit();
   return `<section class="pane"><h3>${esc(c)} 지도 <span>MAP · 공급사 ${tally(links(c,"s",true))} · 고객사 ${tally(links(c,"c",true))}</span></h3>
     <div class="minfo"><div class="mtools"><button data-a="out" title="축소">－</button><button data-a="in" title="확대">＋</button><button data-a="fit">전체 보기</button>
-      <button data-a="all">1차 전부</button><button data-a="deep">2차까지 펼치기</button><button data-a="reset">처음으로</button></div></div>
+      <button data-a="all">1차 전부</button><button data-a="deep">2차까지 펼치기</button><button data-a="reset">처음으로</button><button data-sx="1" title="${VIEWTIP}">보는 방향: ${st.peer ? "상대 회사 기준" : "이 회사 기준"} ⇄</button></div></div>
     <div class="mapbox" id="mbox"><span class="mside" style="left:8px">◀ 공급사</span><span class="mside" style="right:8px">고객사 ▶</span><svg id="msvg"><g id="mg"></g></svg><div id="minfo"></div></div></section>
-    <p class="note">왼쪽 가지 = 가운데 기업에 납품하는 공급사, 오른쪽 가지 = 가운데 기업의 고객사. 선 색 = 근거 종류(아래 범례). 실선 = 납품, 긴 점선 = 진행 중(협의·샘플·MOU 단계, 품목 앞에 단계 표시), 촘촘한 점선 = 파트너(생태계·인증·제휴). 상자 끝의 +숫자는 그 기업에서 한 단계 더 펼칠 수 있는 회사 수입니다. 회사가 많으면 공정별로 묶고 큰 묶음부터 펼쳐 둡니다. 묶음을 누르면 펴지고 접히며, '1차 전부'는 모든 묶음을 끝까지 펼칩니다.</p>`;
+    <p class="note">왼쪽 가지 = 가운데 기업에 납품하는 공급사, 오른쪽 가지 = 가운데 기업의 고객사. 선 색 = 근거 종류(아래 범례). 실선 = 납품, 긴 점선 = 진행 중(협의·샘플·MOU 단계, 품목 앞에 단계 표시), 촘촘한 점선 = 파트너(생태계·인증·제휴). 상자 끝의 +숫자는 그 기업에서 한 단계 더 펼칠 수 있는 회사 수입니다. 한 줄로 세우는 순서는 큰 회사부터이고, 고객사는 이 회사 매출에서 차지하는 비중이 공시된 곳이 먼저입니다(시가총액이 없는 비상장·공공기관은 관계표에 있는 공급사 수로 어림). '보는 방향'을 상대 회사 기준으로 바꾸면 공급사를 이 회사에 매출을 많이 기대는 순서로 세웁니다. 회사가 많으면 공정별로 묶고 큰 묶음부터 펼쳐 둡니다. 사업부가 여럿인 대기업의 공급사는 분기보고서의 사업부 구분으로 먼저 묶습니다(어느 사업부 구매인지는 품목·공정으로 나눈 것). 묶음을 누르면 펴지고 접히며, '1차 전부'는 모든 묶음을 끝까지 펼칩니다.</p>`;
 }
 function mapMount(){
   const box = $("#mbox"); mapDraw(); if(!mp.tf) mapFit(false); mapApply();
@@ -538,7 +571,7 @@ document.addEventListener("click", e => {
   const c = e.target.closest("[data-c]"); if(c){ go(st.tab==="ripple"||st.tab==="map"||st.tab==="co"?st.tab:"splc", c.dataset.c); return; }
   const t = e.target.closest(".tab"); if(t){ go(t.dataset.t, st.center); return; }
   const g = e.target.closest(".navb"); if(g){ go(GROUPS.find(x => x[0] === g.dataset.g)[2][0][0], st.center); return; }
-  const x = e.target.closest("[data-sx]"); if(x){ st.sortx = !st.sortx; render(); return; }
+  const x = e.target.closest("[data-sx]"); if(x){ st.peer = !st.peer; render(); return; }
   const tg = (set, k) => { set.has(k) ? set.delete(k) : set.add(k); render(); };
   if(e.target.closest("[data-back]")){ history.length > 1 ? history.back() : go("splc"); return; }
   if(e.target.closest("[data-clearf]")){ st.inds.clear(); st.procs.clear(); document.querySelectorAll("#ibar .chip.on,#pbar .chip.on").forEach(x => x.classList.remove("on")); render(); return; }

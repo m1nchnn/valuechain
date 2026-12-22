@@ -151,6 +151,12 @@ footer{border-top:1px solid var(--line);padding:16px 24px 28px;color:var(--muted
 .mn.grp rect.bx{fill:var(--soft);stroke:var(--amber-dim);rx:10px}
 .mn.grp text{font:800 11.5px var(--sans);fill:var(--amber)}
 .mn.more text{font:500 11.5px var(--sans);fill:var(--amber)}
+.mn.seg rect.bx{fill:var(--panel2);stroke:var(--amber);stroke-width:1.2;rx:6px}
+.mn.seg text{font:800 12.5px var(--sans);fill:var(--text)}
+.mn.seg text.it{font:400 10.5px var(--sans);fill:var(--muted)}
+tr.seg td,tr.seg:hover td{background:var(--soft);font-size:12px;color:var(--muted);padding:10px 12px;border-top:2px solid var(--amber-dim)}
+tr.seg b{font:800 14.5px var(--sans);color:var(--amber);margin-right:8px}
+.segnote{font-size:12px;color:var(--muted);margin:0 0 8px;line-height:1.6}
 .mb rect{fill:var(--panel2);stroke:var(--line);rx:4px}
 .mb text{font:700 10px var(--sans);fill:var(--amber);text-anchor:middle}
 .xb{font-size:10.5px;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px;margin-right:4px;white-space:nowrap}
