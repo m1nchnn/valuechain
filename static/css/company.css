@@ -1,5 +1,6 @@
 /* 종목 페이지 탭 모양. 원본: 볼트 _system/tools/valuechain_company.css (수출 모니터의 .tr-*, 수급 지도의 .fm-*를 같이 쓴다) */
-#company{display:grid;gap:14px;max-width:1180px}
+#company{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:1180px}
+#company .tr-span{flex-wrap:wrap;justify-content:flex-end}
 .cp-about{margin:6px 0 0;color:var(--text2);font:500 14px/1.6 var(--sans)}
 .cp-px{display:flex;gap:14px 34px;align-items:flex-end;flex-wrap:wrap;margin-top:14px}
 .cp-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
@@ -57,5 +58,20 @@
 .cp-dis a:hover{background:var(--hover);text-decoration:none}
 .cp-dis span{flex:none;color:var(--muted);font:500 12px var(--sans);width:42px;padding-top:1px}
 a.chip{text-decoration:none}
+.cp-t tr.grp th{background:var(--panel2);color:var(--text);font-weight:800;font-size:12px;padding:6px 8px}
+.cp-t th small{font-weight:500}
+.cp-t .cp-yh{text-align:center;border-left:1px solid var(--line2)}
+.cp-fs th{white-space:normal;min-width:180px;font-weight:500;padding-left:22px}
+.cp-fs thead th{padding-left:8px}
+.cp-fs tr.b1 th{padding-left:8px;font-weight:700;color:var(--text)}
+.cp-fs tr.b2 th,.cp-fs tr.b2 td,.cp-t tr.b2 th,.cp-t tr.b2 td{font-weight:800;color:var(--text);background:color-mix(in srgb,var(--soft) 55%,transparent)}
+.cp-fs tr.b2 th{padding-left:8px}
+.cp-fs tr.b3 th{padding-left:8px;color:var(--muted)}
+.cp-fs tr.b1 td{font-weight:700}
+.cp-fsbar{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.cp-leg{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:8px;font:500 12px var(--sans);color:var(--text2)}
+.cp-leg i{font-style:normal;display:flex;align-items:center;gap:6px}
+.cp-leg b{display:inline-block;width:16px;height:3px;border-radius:2px}
+.cp-hbar{display:block;height:8px;border-radius:4px;background:var(--amber);opacity:.7;min-width:2px}
 @media (max-width:1000px){.cp-sum,.cp-sum.half{grid-template-columns:1fr}}
-@media (max-width:700px){.cp-two{grid-template-columns:1fr}.cp-big b{font-size:28px}.cp-stats>div{padding:0 12px}.cp-nav button{flex:none}}
+@media (max-width:700px){.cp-fs th{min-width:118px;padding-left:14px}.cp-two{grid-template-columns:1fr}.cp-big b{font-size:28px}.cp-stats>div{padding:0 12px}.cp-nav button{flex:none}}
