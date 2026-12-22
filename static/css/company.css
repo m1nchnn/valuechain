@@ -1,8 +1,40 @@
 /* 종목 페이지 탭 모양. 원본: 볼트 _system/tools/valuechain_company.css (수출 모니터의 .tr-*, 수급 지도의 .fm-*를 같이 쓴다) */
 #company{display:grid;gap:14px;max-width:1180px}
 .cp-about{margin:6px 0 0;color:var(--text2);font:500 14px/1.6 var(--sans)}
-.cp-k6{grid-template-columns:repeat(6,minmax(0,1fr))}
-.cp-k6 .tr-k b{font-size:19px}
+.cp-px{display:flex;gap:14px 34px;align-items:flex-end;flex-wrap:wrap;margin-top:14px}
+.cp-big{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.cp-big b{font:800 34px/1 var(--sans);letter-spacing:-1.2px;font-variant-numeric:tabular-nums}
+.cp-big b small{font:600 15px var(--sans);color:var(--text2);margin-left:2px;letter-spacing:0}
+.cp-big>small{color:var(--muted);font:500 12px var(--sans)}
+.cp-chg{font:800 14px var(--sans);border-radius:8px;padding:3px 9px}
+.cp-stats{display:flex;flex-wrap:wrap;gap:10px 0;flex:1;min-width:280px}
+.cp-stats>div{padding:0 18px;border-left:1px solid var(--line2);min-width:84px}
+.cp-stats>div:first-child{padding-left:0;border-left:0}
+.cp-stats>div>span{display:block;color:var(--muted);font:600 11.5px var(--sans)}
+.cp-stats b{display:block;font:800 17px/1.35 var(--sans);letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+.cp-stats small{display:block;color:var(--muted);font:500 11px var(--sans);white-space:nowrap}
+.cp-stats small span{font-weight:800}
+.cp-rets{display:flex;gap:6px 16px;flex-wrap:wrap;margin-top:14px;padding-top:11px;border-top:1px solid var(--line2);font:500 12.5px var(--sans);color:var(--text2)}
+.cp-rets>span{color:var(--muted);font-weight:700}
+.cp-rets i{font-style:normal}.cp-rets i span{font-weight:800}
+.cp-nav{position:sticky;top:var(--cp-top,62px);z-index:5;display:flex;gap:4px;padding:5px;border:1px solid var(--line);border-radius:14px;background:var(--panel);box-shadow:var(--shadow);overflow-x:auto}
+.cp-nav button{flex:1;white-space:nowrap;border:0;background:none;border-radius:10px;padding:8px 14px;font:600 13.5px var(--sans);color:var(--text2);cursor:pointer}
+.cp-nav button:hover{background:var(--hover)}
+.cp-nav button.on{background:var(--soft);color:var(--amber);font-weight:800}
+.cp-sum{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:14px;align-items:stretch}
+.cp-sum.one{grid-template-columns:1fr}.cp-sum.half{grid-template-columns:repeat(2,minmax(0,1fr))}
+.cp-sum.half .tr-two{grid-template-columns:1fr}
+.cp-key h5{display:flex;align-items:baseline;gap:6px;margin:16px 0 4px;font:800 13.5px var(--sans)}
+.cp-key h5:first-child{margin-top:0}
+.cp-key h5 small{color:var(--muted);font:500 11.5px var(--sans)}
+.cp-key h5 .chip{margin-left:auto;font-size:11.5px;padding:1px 9px}
+.cp-key ul{list-style:none;margin:0;padding:0}
+.cp-key li{display:flex;align-items:baseline;gap:8px;padding:6px 0;border-bottom:1px solid var(--line2);font-size:13px}
+.cp-key li span{color:var(--text2);flex:none}
+.cp-key li b{margin-left:auto;font-weight:800;font-variant-numeric:tabular-nums}
+.cp-key li small{color:var(--muted);font-size:11.5px;min-width:86px;text-align:right}
+.cp-ev{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.cp-bar.est{fill:color-mix(in srgb,var(--amber) 30%,transparent);stroke:var(--amber);stroke-width:1;stroke-dasharray:3 2}
 .cp-svg{max-width:none;box-shadow:none;margin-top:10px}
 .cp-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 18px}
 .cp-two .cp-svg{margin-top:0}
@@ -25,5 +57,5 @@
 .cp-dis a:hover{background:var(--hover);text-decoration:none}
 .cp-dis span{flex:none;color:var(--muted);font:500 12px var(--sans);width:42px;padding-top:1px}
 a.chip{text-decoration:none}
-@media (max-width:1000px){.cp-k6{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:700px){.cp-k6{grid-template-columns:repeat(2,minmax(0,1fr))}.cp-two{grid-template-columns:1fr}}
+@media (max-width:1000px){.cp-sum,.cp-sum.half{grid-template-columns:1fr}}
+@media (max-width:700px){.cp-two{grid-template-columns:1fr}.cp-big b{font-size:28px}.cp-stats>div{padding:0 12px}.cp-nav button{flex:none}}

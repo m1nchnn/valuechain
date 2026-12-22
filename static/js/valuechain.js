@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612221617").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612221638").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -468,6 +468,7 @@ function render(){
   $("#ibar").style.display = $("#pbar").style.display = canF && st.fopen ? "" : "none";  // 산업·공정 필터는 밸류체인과 수주 흐름에서만
   if((G[0] === "vc" || G[0] === "stock") && st.center && st.hist[0] !== st.center){ st.hist = [st.center, ...st.hist.filter(n => n !== st.center)].slice(0, 12); try{ localStorage.setItem("vc-hist", JSON.stringify(st.hist)); }catch(e){} }
   $("#trail").innerHTML = G[0] === "vc" || G[0] === "stock" ? trail() : "";
+  $("#hero").style.display = st.tab === "co" ? "none" : "";   // 종목 페이지는 회사 이름이 제목이라 안내 칸을 뺀다
   $("#hero").innerHTML = `<div><span class="tag">${G[1]}</span><h1>${T[1]}</h1>${canF ? `<button class="fbtn${nF ? " on" : ""}">산업·공정 필터${nF ? ` · ${[...st.inds, ...st.procs].map(esc).join(", ")}` : ""} ${st.fopen ? "▴" : "▾"}</button>` : ""}<p>${T[2]}</p></div>`;
   if(st.tab === "flow" || st.tab === "lead" || st.tab === "odd"){  // 수급 지도: static/js/flowmap.js가 그린다(공개판에만 있다)
     $("#main").innerHTML = `<div id="flowmap"></div>`;

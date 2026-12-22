@@ -101,5 +101,6 @@ document.addEventListener("click", e => {
 });
 window.Flows = {mount(el, D){ st.el = el; st.D = D; draw(); load().then(draw); },
   company(code){ return Promise.all([load(), loadLine()]).then(() => companyCard(code)); },
+  stock(code){ return load().then(() => { const d = st.data; return d && d.s[code] ? Object.fromEntries(d.cols.map((k, i) => [k, d.s[code][i]])) : null; }); },
   funds(){ return load().then(fundsCard); }};
 })();
