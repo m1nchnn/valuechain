@@ -86,6 +86,7 @@ function draw(){
   const all = st.data.items, groups = ["전체", ...new Set(all.map(i => i.group))];
   const key = {y3: i => i.y3, y1: i => i.y1, py: i => i.py, amt: i => i.last}[st.sort];
   const list = all.filter(i => st.grp === "전체" || i.group === st.grp).sort((a, b) => (key(b) ?? -1e9) - (key(a) ?? -1e9));
+  if(st.want){ const w = all.find(i => i.name === st.want); st.want = null; if(w){ st.sel = w; if(!list.includes(w)){ st.grp = "전체"; return draw(); } } }
   if(!list.includes(st.sel)) st.sel = list[0];
   const chip = (attr, k, l, on) => `<button class="chip${on ? " on" : ""}" data-${attr}="${esc(k)}">${esc(l)}</button>`;
   el.innerHTML = `<div class="fm-head">` + groups.map(g => chip("trg", g, g, st.grp === g)).join("")
@@ -103,5 +104,5 @@ document.addEventListener("click", e => {
   if((x = q("trn"))){ st.span = +x.dataset.trn; return draw(); }
   if((x = q("tri"))){ st.sel = st.data.items[+x.dataset.tri]; draw(); if(window.innerWidth < 900) st.el.querySelector(".tr-det").scrollIntoView({behavior:"smooth", block:"start"}); }
 });
-window.Trade = {mount(el, D){ st.el = el; st.D = D; if(!st.known){ st.known = new Set(); for(const r of D.rows){ st.known.add(r.s); st.known.add(r.c); } } draw(); load().then(draw); }};
+window.Trade = {mount(el, D, arg){ st.el = el; st.D = D; st.want = arg || null; if(!st.known){ st.known = new Set(); for(const r of D.rows){ st.known.add(r.s); st.known.add(r.c); } } draw(); load().then(draw); }};
 })();
