@@ -86,6 +86,17 @@ function draw(){
   if(c.q || c.a) html += `<div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">실적</h4><span class="fm-mut">${esc(c.fs || "")} 재무제표 · 억 원 · DART 정기보고서</span><span class="tr-span">${[["q", "분기"], ["a", "연간"]].map(([k, l]) => `<button class="chip${st.mode === k ? " on" : ""}" data-cpm="${k}">${l}</button>`).join("")}</span></div>
     ${rows.length ? `<div class="cp-two">${barChart(rows, 1, "매출", st.mode === "q" ? "분기 3개월" : "연간")}${barChart(rows, 2, "영업이익", st.mode === "q" ? "분기 3개월" : "연간")}</div>${finTable(rows, rows, st.mode === "q")}` : `<p class="fm-hint">받은 실적이 없습니다.</p>`}
     <p class="fm-hint">분기 값은 보고서의 3개월 값이고, 결산 분기는 연간에서 3분기 누적을 뺀 값입니다. 순이익은 당기순이익(지배주주 몫만이 아님)이라 PER은 증권사 수치와 다를 수 있습니다.</p></div>`;
+  // 다가오는 일정(일정 탭 데이터)
+  if(st.evs && st.evs.name === n && st.evs.ev.length){ const dd = s => Math.round((new Date(s + "T00:00:00") - new Date(new Date().toDateString())) / 864e5);
+    html += `<div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">다가오는 일정</h4><span class="fm-mut">일정 탭에서 자세히</span></div>
+      <div class="cp-ev">${st.evs.ev.slice(0, 6).map(e => `<a class="chip" href="#/cal">${+e.d.slice(5, 7)}.${e.d.slice(8)} · ${esc(e.k === "국내 실적" ? "잠정실적 공시 예상" : e.t)} · D-${dd(e.d)}</a>`).join("")}</div></div>`; }
+  // 실적 공시 날 반응
+  if(c.ev && c.ev.length){ const big = r => Math.max(Math.abs(r[2] || 0), Math.abs(r[3] || 0)), up = c.ev.filter(r => (Math.abs(r[2]) >= Math.abs(r[3] || 0) ? r[2] : r[3]) > 0).length;
+    const top = c.ev.slice().sort((a, b) => big(b) - big(a))[0], f = v => v == null ? "—" : `<span style="color:${col(v)}">${pct(v, 2)}</span>`;
+    html += `<div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">실적 공시 날 주가 반응</h4><span class="fm-mut">최근 ${c.ev.length}번 · 평소 하루 ${c.vol.toFixed(2)}% 움직임</span></div>
+      <div class="scroll"><table class="cp-t"><thead><tr><th>공시일</th><th>종류</th><th class="num">당일</th><th class="num">다음 거래일</th><th class="num">평소의</th></tr></thead><tbody>
+      ${c.ev.slice().reverse().map(r => `<tr><th>${day(r[0])}</th><td>${r[1] === "잠정" ? "잠정실적 공시" : "정기보고서"}</td><td class="num">${f(r[2])}</td><td class="num">${f(r[3])}</td><td class="num">${c.vol > 0 ? (big(r) / c.vol).toFixed(1) + "배" : "—"}</td></tr>`).join("")}</tbody></table></div>
+      <p class="fm-hint">${c.ev.length}번 중 ${up}번 올랐고, 가장 크게 움직인 때는 ${day(top[0])}(평소의 ${c.vol > 0 ? (big(top) / c.vol).toFixed(1) : "—"}배)입니다. 공시 시각을 알 수 없어 당일과 다음 거래일을 함께 적었습니다. 장 마감 뒤 공시는 다음 거래일에 반영됩니다. '평소의'는 둘 중 큰 움직임을 평소 하루 움직임으로 나눈 값입니다.</p></div>`; }
   // 추정치
   if(c.est && c.est.y.length){ const e = c.est;
     html += `<div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">증권사 추정</h4><span class="fm-mut">최근 90일 리포트 ${e.n}곳의 중간값 · ${esc(e.asof)} 기준 · 억 원</span></div>
@@ -110,5 +121,6 @@ document.addEventListener("click", e => {
   if((x = q("cpgo"))){ location.hash = "#/" + x.dataset.cpgo + "/" + encodeURIComponent(st.name); return; }
   if((x = q("cptr"))){ location.hash = "#/trade/" + encodeURIComponent(x.dataset.cptr); }
 });
-window.Company = {mount(el, D, name){ st.el = el; st.D = D; st.name = name; draw(); load().then(draw); }};
+window.Company = {mount(el, D, name){ st.el = el; st.D = D; st.name = name; draw(); load().then(draw);
+  if(window.Events) Events.forCompany(name).then(ev => { st.evs = {name, ev}; draw(); }); }};
 })();

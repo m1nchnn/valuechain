@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612221343").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612221444").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -7,6 +7,10 @@ const built = new Date(D.built);
 const GROUPS = [
   ["home","홈",[["flow","수급 지도","어느 테마에 돈이 붙고 있는지 한눈에 봅니다. 종목은 회사 본업 기준으로 테마에 넣었습니다. 오른쪽일수록 시장보다 강하고, 위쪽일수록 오르는 날에 거래대금이 붙습니다."]]],
   ["market","시장",[["replay","장중 리플레이","그날 지수 움직임 위에 증권 속보를 시각대로 찍어 다시 돌려 봅니다."],
+    ["issue","이슈 포착","최근 며칠 증권 속보를 이야기 단위로 묶어 무슨 일이 있었고 어떤 소식이 흐름을 바꿨는지 봅니다."],
+    ["chain","사건 지도","이야기마다 소식을 시간순으로 놓고, 한 이야기가 다른 이야기로 번진 연결을 화살표로 봅니다."],
+    ["cal","일정","앞으로의 매크로·실적·수출 일정과 일정마다 왜 중요한지, 상승·하락 시나리오, 관련 종목을 봅니다."],
+    ["macro","거시·심리","미 국채 수익률 곡선과 금리·환율·변동성·유가가 지난 5년 중 어디쯤인지 봅니다."],
     ["trade","수출 모니터","관세청 통관 통계로 품목별 월간 수출액과 단가, 나가는 나라를 보고 관련 종목으로 넘어갑니다."]]],
   ["stock","종목",[["co","종목 페이지","회사 하나의 주가·실적·증권사 추정·공급망·수출 품목·최근 공시를 한 화면에서 봅니다. 위 검색창에 회사 이름을 넣으면 바뀝니다."]]],
   ["find","발굴",[["lead","고객사 선행","고객사가 먼저 강해졌는데 아직 뒤처져 있는 공급사를 찾습니다."],
@@ -484,6 +488,21 @@ function render(){
     if(window.Trade) Trade.mount($("#trade"), D, st.arg); else $("#trade").textContent = "수출 모니터는 공개판(사이트)에서만 볼 수 있습니다.";
     return;
   }
+  if(st.tab === "issue" || st.tab === "chain"){  // 이슈 포착·사건 지도: static/js/issues.js가 그린다(공개판에만)
+    $("#main").innerHTML = `<div id="issues"></div>`;
+    if(window.Issues) Issues.mount($("#issues"), D, st.tab, st.arg); else $("#issues").textContent = "이슈 포착은 공개판(사이트)에서만 볼 수 있습니다.";
+    return;
+  }
+  if(st.tab === "cal"){  // 일정: static/js/events.js가 그린다(공개판에만)
+    $("#main").innerHTML = `<div id="events"></div>`;
+    if(window.Events) Events.mount($("#events"), D, st.arg); else $("#events").textContent = "일정은 공개판(사이트)에서만 볼 수 있습니다.";
+    return;
+  }
+  if(st.tab === "macro"){  // 거시·심리: static/js/macro.js가 그린다(공개판에만)
+    $("#main").innerHTML = `<div id="macro"></div>`;
+    if(window.Macro) Macro.mount($("#macro"), D); else $("#macro").textContent = "거시·심리는 공개판(사이트)에서만 볼 수 있습니다.";
+    return;
+  }
   if(st.tab === "node"){  // 노드맵: static/js/nodemap.js가 그린다(공개판에만). 위의 산업·공정 필터를 같이 쓴다
     $("#main").innerHTML = `<div id="nodemap"></div>`;
     if(window.Nodemap) Nodemap.mount($("#nodemap"), D, procOk); else $("#nodemap").textContent = "노드맵은 공개판(사이트)에서만 볼 수 있습니다.";
@@ -501,7 +520,7 @@ function render(){
 }
 function go(tab, center){ location.hash = "#/" + tab + (center ? "/" + encodeURIComponent(center) : ""); }
 function fromHash(){
-  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|lead|odd|node|replay|trade|co)(?:\/(.+))?$/);
+  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|lead|odd|node|replay|trade|co|issue|chain|cal|macro)(?:\/(.+))?$/);
   st.arg = null;
   if(m){ st.tab = m[1]; if(m[2]){ const n = decodeURIComponent(m[2]); st.arg = n; if(D.nodes[n]) st.center = n; } }
   if(!st.center) st.center = Object.keys(D.nodes).sort((a,b)=>degree(b)-degree(a))[0];

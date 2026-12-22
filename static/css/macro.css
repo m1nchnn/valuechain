@@ -1,0 +1,30 @@
+/* 거시·심리 탭 모양. 원본: 볼트 _system/tools/valuechain_macro.css (.tr-*, .fm-*, .cp-svg를 같이 쓴다) */
+#macro{display:grid;gap:14px;max-width:1280px}
+.mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:10px;margin-top:12px}
+.mc-g{border:1px solid var(--line2);background:var(--panel2);border-radius:12px;padding:11px 13px}
+.mc-gt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mc-gt b{font:700 13px var(--sans)}
+.mc-gt span,.mc-gs{color:var(--muted);font:500 11.5px/1.5 var(--sans)}
+.mc-gv{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 0 6px}
+.mc-gv b{font:800 21px/1.2 var(--sans);letter-spacing:-.5px}
+.mc-gv small{font:600 12px var(--sans);color:var(--muted);margin-left:3px}
+.mc-sp{width:96px;height:28px;flex:none}
+.mc-sp polyline{fill:none;stroke:var(--amber);stroke-width:1.4;stroke-linejoin:round}
+.mc-bar{position:relative;height:6px;border-radius:3px;background:linear-gradient(90deg,var(--blue),var(--line) 50%,var(--red));opacity:.85}
+.mc-bar i{position:absolute;top:-4px;width:4px;height:14px;margin-left:-2px;border-radius:2px;background:var(--text)}
+.mc-gp{margin:6px 0 2px;font:500 12.5px var(--sans);color:var(--text2)}
+.mc-gp b{font-weight:800;color:var(--text)}
+.mc-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.mc-line{fill:none;stroke-width:2;stroke-linejoin:round}
+.mc-line.mc-now{stroke:var(--amber)}.mc-dot.mc-now{fill:var(--amber)}
+.mc-line.mc-m1{stroke:var(--orange);stroke-width:1.4;stroke-dasharray:4 3}.mc-dot.mc-m1{fill:var(--orange)}
+.mc-line.mc-y1{stroke:var(--edge);stroke-width:1.4}.mc-dot.mc-y1{fill:var(--edge)}
+.mc-val{font:700 10.5px var(--sans);fill:var(--text)}
+.mc-area{fill:var(--amber);opacity:.08}
+.mc-leg{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;color:var(--text2);font:500 12px var(--sans)}
+.mc-leg i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
+.mc-leg i.mc-now{background:var(--amber)}.mc-leg i.mc-m1{background:var(--orange)}.mc-leg i.mc-y1{background:var(--edge)}
+.mc-sv{display:flex;gap:10px;align-items:baseline;margin-top:10px}
+.mc-sv b{font:800 24px var(--sans);letter-spacing:-.5px}
+.mc-sv span{color:var(--muted);font:500 12px var(--sans)}
+@media (max-width:900px){.mc-two{grid-template-columns:1fr}}
