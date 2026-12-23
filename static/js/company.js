@@ -1,11 +1,11 @@
 /* 종목 페이지 탭. 원본: 볼트 _system/tools/valuechain_company.js (사이트 폴더의 파일은 복사본이라 고치지 않는다)
    data/company.json(재무·공시·추정치·수출 품목)과 data/prices.json(일별 종가·시총)을 company.py가 만든다.
-   종목을 열면 data/co/<종목코드>.json(전체 재무제표·재무비율·밴드·증권사별 목표주가·주주·컨센서스 이력·업종 비교)을 그 종목 것만 불러온다.
+   종목을 열면 data/co/<종목코드>.json(전체 재무제표·재무비율·밴드·증권사별 목표주가·주주·지분 변동·투자지표·컨센서스 이력·업종 비교)을 그 종목 것만 불러온다.
    valuechain.js가 탭을 열 때 Company.mount(칸, D, 회사)를 부른다. 관계는 D.rows(관계표)에서 바로 읽는다. */
 (function(){
 "use strict";
 const VER = ((document.currentScript || {}).src || "").split("?v=")[1] || "";
-const st = {el:null, D:null, name:null, co:null, px:null, err:"", span:250, mode:"q", sec:"sum", dx:{}, byT:null, fsv:"A", fst:"IS", bandk:"per", trk:"op"};
+const st = {el:null, D:null, name:null, co:null, px:null, err:"", span:250, mode:"q", sec:"sum", dx:{}, byT:null, fsv:"A", fst:"IS", bandk:"per", trk:"op", ivk:"val"};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const col = v => v == null || v === 0 ? "var(--muted)" : v > 0 ? "var(--red)" : "var(--blue)";
 const pct = (v, d = 1) => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + v.toFixed(Math.abs(v) >= 100 ? 0 : d) + "%";
@@ -116,11 +116,13 @@ function draw(){
   const E = c.est && c.est.y.length ? c.est : null, e0 = E ? E.y[0] : null, cp = (x, d) => `<span style="color:${col(x)}">${pct(x, d)}</span>`;
   const per = capE && ni > 0 ? capE / ni : null, perE = e0 && last && e0[4] > 0 ? last / e0[4] : null, pbr = capE && eq > 0 ? capE / eq : null, opm = rev > 0 && op != null ? op / rev * 100 : null;
   const NV = !!(E && E.src === "nv"), eName = NV ? "컨센서스" : "증권사 추정";
+  const e1 = E && E.y[1] ? E.y[1] : null, yy = r => String(r[0]).slice(2) + "E", mul = (v, d) => v == null || !isFinite(v) || v <= 0 ? "—" : v.toFixed(d) + "배";
+  const fwd = (i, d, l) => !(E && capE) ? "" : stat(l + " " + yy(e0), e0[i] > 0 ? mul(capE / e0[i], d) : "—", e1 && e1[i] > 0 ? `${yy(e1)} ${mul(capE / e1[i], d)}` : eName);
   const tpv = NV && E.tp && last ? [E.tp[0], E.tp[1], chg(E.tp[0], last)] : F && F.tpn ? [F.tp, F.tpn, F.tpu] : E && E.tp && last ? [E.tp[0], E.tp[1], chg(E.tp[0], last)] : null;
   const stat = (l, val, sub) => `<div><span>${l}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
   let html = `<div class="tr-card cp-head">${head}
     <div class="cp-px"><div class="cp-big"><b>${s ? won(last) : "—"}<small>원</small></b>${s ? `<span class="cp-chg" style="color:${col(ret(1))};background:color-mix(in srgb,${col(ret(1))} 10%,transparent)">${pct(ret(1), 2)}</span><small>${day(P.date).slice(5).replace("-", ".")} 종가</small>` : ""}</div>
-      <div class="cp-stats">${stat("시가총액", capE ? eok(Math.round(capE)) : "—")}${stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기")}${perE ? stat("PER " + String(e0[0]).slice(2) + "E", perE.toFixed(1) + "배", eName) : ""}${stat("PBR", pbr ? pbr.toFixed(2) + "배" : "—", eq != null ? ymq(c.bs[0]) + " 자본" : "")}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${tpv ? stat("목표주가", won(tpv[0]), `${tpv[1] ? tpv[1] + "곳 · " : ""}${cp(tpv[2])}`) : ""}</div></div>
+      <div class="cp-stats">${stat("시가총액", capE ? eok(Math.round(capE)) : "—")}${stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기")}${perE ? stat("PER " + String(e0[0]).slice(2) + "E", perE.toFixed(1) + "배", eName) : ""}${stat("PBR", pbr ? pbr.toFixed(2) + "배" : "—", eq != null ? ymq(c.bs[0]) + " 자본" : "")}${fwd(1, 2, "PSR")}${fwd(2, 1, "POR")}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${tpv ? stat("목표주가", won(tpv[0]), `${tpv[1] ? tpv[1] + "곳 · " : ""}${cp(tpv[2])}`) : ""}</div></div>
     <div class="cp-rets"><span>수익률</span>${[[5, "5일"], [20, "20일"], [60, "60일"], [120, "120일"]].map(([k, l]) => `<i>${l} ${cp(ret(k))}</i>`).join("")}<i>${s ? s.length - 1 - first : 0}일 ${cp(ret1y)}</i></div></div>
   <div class="cp-nav">${SECS.map(([k, l]) => `<button class="${st.sec === k ? "on" : ""}" data-cps="${k}">${l}</button>`).join("")}</div>`;
   // 칸 만들기
@@ -215,6 +217,24 @@ function draw(){
     const k = B[st.bandk] ? st.bandk : B.per ? "per" : "pbr";
     return card(k === "per" ? "PER 밴드" : "PBR 밴드", `${ymq(B.d[0])} ~ ${ymq(B.d[B.d.length - 1])} · 월말 수정주가`, [["per", "PER"], ["pbr", "PBR"]].filter(([x]) => B[x]).map(([x, l]) => `<button class="chip${k === x ? " on" : ""}" data-cpb="${x}">${l}</button>`).join(""),
       `${bandChart(B, k)}<p class="fm-hint">색 선은 그 배수일 때의 주가입니다(${k === "per" ? "주당순이익" : "주당순자산"} × 배수). 배수 네 개는 이 기간의 최고·최저와 그 사이를 나눈 값이고, 회색 구간은 컨센서스 ${k === "per" ? "EPS" : "BPS"} 기준입니다. 네이버 금융(에프앤가이드 집계).${k === "per" ? " 적자인 기간은 선이 끊깁니다." : ""}</p>`); };
+  const multCard = () => { if(!capE) return "";
+    const C = [{l: "최근 4분기", rev, op, per, pbr}].concat((E ? E.y.slice(0, 3) : []).map(r => ({l: r[0] + "E", rev: r[1], op: r[2], per: last && r[4] > 0 ? last / r[4] : null, e: 1})));
+    const row = (l, fn, cls) => `<tr${cls ? ` class="${cls}"` : ""}><th>${l}</th>${C.map(x => `<td class="num">${fn(x)}</td>`).join("")}</tr>`, sm = t => ` <small class="fm-mut">${t}</small>`;
+    return card("PSR·POR", `시가총액 ${eok(Math.round(capE))} · ${day(P.date)} 종가`, "",
+      `<div class="scroll"><table class="cp-t"><thead><tr><th>기준</th>${C.map(x => `<th class="num">${x.l}</th>`).join("")}</tr></thead><tbody>
+      ${row("매출", x => x.rev == null ? "—" : eok(Math.round(x.rev)))}${row("영업이익", x => x.op == null ? "—" : neg(x.op, eok(Math.round(x.op))))}
+      ${row("PSR" + sm("시가총액 ÷ 매출"), x => x.rev > 0 ? mul(capE / x.rev, 2) : "—", "b2")}${row("POR" + sm("시가총액 ÷ 영업이익"), x => x.op > 0 ? mul(capE / x.op, 1) : x.op != null ? "적자" : "—", "b2")}
+      ${row("PER", x => mul(x.per, 1))}${row("PBR", x => x.e ? "—" : mul(x.pbr, 2))}</tbody></table></div>
+      <p class="fm-hint">${E ? `E가 붙은 연도는 ${eName} 기준이고, 최근 4분기는 DART 분기 실적 합계입니다.` : "추정치가 없는 종목이라 최근 4분기(DART 분기 실적 합계) 값만 있습니다."} 시가총액은 보통주만 센 값이라, 우선주가 있는 회사는 아래 투자지표(보통주와 우선주를 합친 주식 수 기준)의 PSR·POR보다 낮게 나옵니다.</p>`); };
+  const IVG = [["val", "가치지표"], ["prof", "수익성"], ["grow", "성장성"], ["stab", "안정성"], ["act", "활동성"]];
+  const ivCard = () => { const V = X.iv; if(!V) return "";
+    const G = IVG.filter(([g]) => V[g] && V[g].length); if(!G.length) return "";
+    const k = V[st.ivk] && V[st.ivk].length ? st.ivk : G[0][0], f = (v, u) => v == null ? "—" : neg(v, u === "원" ? won(v) : v.toLocaleString("ko-KR", {minimumFractionDigits: 2, maximumFractionDigits: 2}));
+    return card("투자지표", `${ymq(V.y[0])} ~ ${ymq(V.y[V.y.length - 1].slice(0, 6))} · 연간`, G.map(([g, l]) => `<button class="chip${k === g ? " on" : ""}" data-cpi="${g}">${l}</button>`).join(""),
+      `<div class="scroll"><table class="cp-t"><thead><tr><th>지표</th>${V.y.map(y => `<th class="num">${ymq(y.slice(0, 6))}${y.length > 6 ? "E" : ""}</th>`).join("")}</tr></thead><tbody>
+      ${V[k].map(r => `<tr${r[0] === "PSR" || r[0] === "POR" ? ` class="b2"` : ""}><th>${esc(r[0])} <small class="fm-mut">${r[1]}</small></th>${r.slice(2).map(v => `<td class="num">${f(v, r[1])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+      <p class="fm-hint">네이버 금융 투자지표(에프앤가이드 집계)입니다. ${k === "val" ? "PER·PBR·PSR 같은 배수는 그해 말 주가로 계산한 값이고, E가 붙은 연도는 컨센서스와 최근 주가 기준입니다. 주당 값은 보통주와 우선주를 합친 주식 수로 나눕니다. POR은 네이버에 없어 PSR ÷ 영업이익률로 계산했습니다(주가 ÷ 주당 영업이익과 같은 값). 영업이익이 적자인 해는 비웁니다."
+        : "평균 잔액으로 계산한 값이라 재무제표 구역의 재무비율(DART 재무제표, 기말 잔액 기준)과 조금 다릅니다. E가 붙은 연도는 컨센서스 기준이라 추정치가 없는 지표는 비어 있습니다."}</p>`); };
   const SECM = [["per", "PER", "배"], ["pbr", "PBR", "배"], ["roe", "ROE", "%"], ["div", "배당수익률", "%"], ["debt", "부채비율", "%"], ["grow", "매출 증가율", "%"], ["gpm", "매출총이익률", "%"]];
   const secCard = () => { const S = X.sec; if(!S) return "";
     const f = v => v == null ? "—" : v.toFixed(Math.abs(v) >= 100 ? 0 : 2), ys = S.y.slice(1);
@@ -227,34 +247,49 @@ function draw(){
     const capOf = k => { const tk = (st.D.nodes[k] || {}).ticker; return tk && P.cap[tk] ? P.cap[tk] / 1e8 : null; };
     const met = k => { const x = st.co.cos[k] || {}, cp0 = capOf(k), q = x.q || [], a = q.slice(-4), b = q.slice(-8, -4), sum = (r, i) => r.length === 4 && r.every(y => y[i] != null) ? r.reduce((s, y) => s + y[i], 0) : null;
       const rv = sum(a, 1), o = sum(a, 2), nn = sum(a, 3), rv0 = sum(b, 1), e = x.bs ? x.bs[3] : null;
-      return {k, cap: cp0, per: cp0 && nn > 0 ? cp0 / nn : null, pbr: cp0 && e > 0 ? cp0 / e : null, opm: rv > 0 && o != null ? o / rv * 100 : null, roe: e > 0 && nn != null ? nn / e * 100 : null, g: rv0 > 0 && rv != null ? (rv / rv0 - 1) * 100 : null}; };
+      const ex = e0 && x.est && x.est.y ? x.est.y.find(r => r[0] === e0[0]) : null;
+      return {k, cap: cp0, psr: cp0 && rv > 0 ? cp0 / rv : null, por: cp0 && o > 0 ? cp0 / o : null, psrE: cp0 && ex && ex[1] > 0 ? cp0 / ex[1] : null, porE: cp0 && ex && ex[2] > 0 ? cp0 / ex[2] : null, per: cp0 && nn > 0 ? cp0 / nn : null, pbr: cp0 && e > 0 ? cp0 / e : null, opm: rv > 0 && o != null ? o / rv * 100 : null, roe: e > 0 && nn != null ? nn / e * 100 : null, g: rv0 > 0 && rv != null ? (rv / rv0 - 1) * 100 : null}; };
     const w = c.w || X.w, same = w ? Object.keys(st.co.cos).filter(k => k !== n && st.co.cos[k].w === w && capOf(k)) : [];
     const fg = (X.pe || []).map(p => st.byT[p[0]]).filter(k => k && capOf(k)), out = (X.pe || []).filter(p => !st.byT[p[0]]).map(p => p[1]);
     const peers = fg.length ? fg : same.slice().sort((a, b) => Math.abs(Math.log(capOf(a) / capE)) - Math.abs(Math.log(capOf(b) / capE))).slice(0, 5);
     if(!peers.length) return "";
     const med = key => { const v = same.concat([n]).map(k => met(k)[key]).filter(x => x != null).sort((a, b) => a - b); return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : null; };
-    const f = (v, d, u) => v == null ? "—" : v.toFixed(d) + u, line = (m, cls, label) => `<tr${cls ? ` class="${cls}"` : ""}><th>${label}</th><td class="num">${m.cap ? eok(Math.round(m.cap)) : "—"}</td><td class="num">${f(m.per, 1, "배")}</td><td class="num">${f(m.pbr, 2, "배")}</td><td class="num">${m.opm == null ? "—" : neg(m.opm, m.opm.toFixed(1) + "%")}</td><td class="num">${m.roe == null ? "—" : neg(m.roe, m.roe.toFixed(1) + "%")}</td><td class="num">${m.g == null ? "—" : cp(m.g)}</td></tr>`;
+    const f = (v, d, u) => v == null ? "—" : v.toFixed(d) + u, line = (m, cls, label) => `<tr${cls ? ` class="${cls}"` : ""}><th>${label}</th><td class="num">${m.cap ? eok(Math.round(m.cap)) : "—"}</td><td class="num">${f(m.per, 1, "배")}</td><td class="num">${f(m.pbr, 2, "배")}</td><td class="num">${f(m.psr, 2, "배")}</td><td class="num">${f(m.por, 1, "배")}</td>${e0 ? `<td class="num">${f(m.psrE, 2, "배")}</td><td class="num">${f(m.porE, 1, "배")}</td>` : ""}<td class="num">${m.opm == null ? "—" : neg(m.opm, m.opm.toFixed(1) + "%")}</td><td class="num">${m.roe == null ? "—" : neg(m.roe, m.roe.toFixed(1) + "%")}</td><td class="num">${m.g == null ? "—" : cp(m.g)}</td></tr>`;
     return card("경쟁사 비교", fg.length ? "에프앤가이드가 정한 경쟁사" : `같은 WICS 업종(${esc(w)})에서 시가총액이 가까운 회사`, "",
-      `<div class="scroll"><table class="cp-t"><thead><tr><th>회사</th><th class="num">시가총액</th><th class="num">PER</th><th class="num">PBR</th><th class="num">영업이익률</th><th class="num">ROE</th><th class="num">매출 증가율</th></tr></thead><tbody>
+      `<div class="scroll"><table class="cp-t"><thead><tr><th>회사</th><th class="num">시가총액</th><th class="num">PER</th><th class="num">PBR</th><th class="num">PSR</th><th class="num">POR</th>${e0 ? `<th class="num">PSR ${yy(e0)}</th><th class="num">POR ${yy(e0)}</th>` : ""}<th class="num">영업이익률</th><th class="num">ROE</th><th class="num">매출 증가율</th></tr></thead><tbody>
       ${line(met(n), "b2", esc(n))}${peers.map(k => line(met(k), "", `<button class="lnk" data-c="${esc(k)}">${esc(k)}</button>`)).join("")}
-      ${same.length >= 4 ? line({cap: med("cap"), per: med("per"), pbr: med("pbr"), opm: med("opm"), roe: med("roe"), g: med("g")}, "sub", `${esc(w)} ${same.length + 1}곳 중간값`) : ""}</tbody></table></div>
-      <p class="fm-hint">값은 이 사이트의 기준으로 다시 계산했습니다: 최근 4분기 합계(DART)와 ${day(P.date)} 종가. 매출 증가율은 최근 4분기 합계를 그 앞 4분기와 견준 값입니다. 중간값은 이 사이트 관계표에 있는 같은 업종 상장사만 센 것입니다.${out.length ? ` 에프앤가이드 경쟁사 가운데 관계표에 없는 회사: ${esc(out.join(", "))}.` : ""}</p>`); };
+      ${same.length >= 4 ? line({cap: med("cap"), per: med("per"), pbr: med("pbr"), psr: med("psr"), por: med("por"), psrE: med("psrE"), porE: med("porE"), opm: med("opm"), roe: med("roe"), g: med("g")}, "sub", `${esc(w)} ${same.length + 1}곳 중간값`) : ""}</tbody></table></div>
+      <p class="fm-hint">값은 이 사이트의 기준으로 다시 계산했습니다: 최근 4분기 합계(DART)와 ${day(P.date)} 종가. PSR·POR은 시가총액 ÷ 매출·영업이익이고, ${e0 ? `${yy(e0)}가 붙은 칸은 그해 추정치로 나눈 값입니다(추정치가 없는 회사는 빈칸). ` : ""}매출 증가율은 최근 4분기 합계를 그 앞 4분기와 견준 값입니다. 중간값은 이 사이트 관계표에 있는 같은 업종 상장사만 센 것입니다.${out.length ? ` 에프앤가이드 경쟁사 가운데 관계표에 없는 회사: ${esc(out.join(", "))}.` : ""}</p>`); };
   const holdCard = () => { const S = X.sh || []; if(!S.length) return "";
     const mx = Math.max(...S.map(r => r[2] || 0)) || 1;
     return card("주요 주주", "보통주 기준", "",
       `<div class="scroll"><table class="cp-t"><thead><tr><th>주주</th><th class="num">보통주 수</th><th class="num">지분율</th><th style="width:30%"></th></tr></thead><tbody>
       ${S.map(r => `<tr><th>${esc(r[0])}</th><td class="num">${r[1] == null ? "—" : r[1].toLocaleString("ko-KR")}</td><td class="num"><b>${r[2] == null ? "—" : r[2].toFixed(2) + "%"}</b></td><td><span class="cp-hbar" style="width:${(r[2] || 0) / mx * 100}%"></span></td></tr>`).join("")}</tbody></table></div>
       <p class="fm-hint">네이버 금융 기업현황의 주주현황(최대주주와 특수관계인, 5% 이상 주주, 자사주)입니다. 지분 공시가 나온 뒤 반영까지 며칠 걸릴 수 있어 최근 변동은 DART 공시로 확인해야 합니다.</p>`); };
+  const sgn = (v, d) => v == null ? "—" : `<span style="color:${col(v)}">${v > 0 ? "+" : ""}${d == null ? v.toLocaleString("ko-KR") : v.toFixed(d) + "%p"}</span>`;
+  const OWNG = {1: "최대주주와 특수관계인", 2: "10% 이상 주주", 3: "5% 이상 주주"};
+  const ownCard = () => { const O = X.own; if(!O || !(O.hold || []).length) return "";
+    const S = O.sum || {}, part = (k, l) => S[k] ? `${l} ${S[k][2].toFixed(2)}%` : "", sub = [part("lg", "최대주주 측"), part("h10", "10% 이상"), part("h5", "5% 이상"), part("etc", "임원 등"), S.fl ? `유동주식 ${S.fl[1].toFixed(2)}%` : ""].filter(Boolean).join(" · ");
+    let g = 0;
+    return card("주주별 보유와 마지막 변동", sub, "",
+      `<div class="scroll"><table class="cp-t cp-own"><thead><tr><th>보고자</th><th class="num">보유 주식</th><th class="num">지분율</th><th>마지막 변동일</th><th class="num">변동 주식</th><th class="num">변동 지분</th><th>사유</th></tr></thead><tbody>
+      ${O.hold.map(r => `${r[0] !== g ? `<tr class="grp"><th colspan="7">${OWNG[g = r[0]]}${r[0] === 1 && r[1] ? ` <small class="fm-mut">대표 ${esc(r[1])}</small>` : ""}</th></tr>` : ""}<tr><th>${esc(r[2])}${r[0] > 1 && r[1] && r[1] !== r[2] ? ` <small class="fm-mut">${esc(r[1])}</small>` : ""}</th><td class="num">${r[3] == null ? "—" : r[3].toLocaleString("ko-KR")}</td><td class="num"><b>${r[4] == null ? "—" : r[4].toFixed(2) + "%"}</b></td><td>${r[5] ? day(r[5]).slice(2) : "—"}</td><td class="num">${sgn(r[6])}</td><td class="num">${sgn(r[7], 2)}</td><td>${esc((r[8] || "").replace(/\([+-]\)$/, ""))}</td></tr>`).join("")}</tbody></table></div>
+      <p class="fm-hint">네이버 금융 지분현황(에프앤가이드가 지분 공시를 정리한 것)입니다. 보고자마다 가장 마지막 변동 한 건을 보여 주고, 임원 등 기타 주주의 개인별 목록은 싣지 않았습니다. 공시가 나온 뒤 반영까지 며칠 걸릴 수 있습니다.</p>`); };
+  const ownChgCard = () => { const L = (X.own || {}).chg || []; if(!L.length) return "";
+    return card("최근 지분 변동", `최근 ${L.length}건 · ${day(L[L.length - 1][0])} ~ ${day(L[0][0])}`, "",
+      `<div class="scroll"><table class="cp-t cp-own"><thead><tr><th>거래일</th><th>주주</th><th>사유</th><th class="num">지분 변동</th><th class="num">변동 뒤 지분율</th><th class="num">변동 뒤 주식</th><th class="num">거래단가(원)</th><th class="num">거래금액</th></tr></thead><tbody>
+      ${L.map(r => `<tr><th>${day(r[0]).slice(2)}</th><td>${esc(r[1])}</td><td><span style="color:${/\(\+\)$/.test(r[7]) ? "var(--red)" : /\(-\)$/.test(r[7]) ? "var(--blue)" : "inherit"}">${esc((r[7] || "").replace(/\([+-]\)$/, ""))}</span></td><td class="num">${sgn(r[2], 2)}</td><td class="num">${r[3] == null ? "—" : r[3].toFixed(2) + "%"}</td><td class="num">${r[4] == null ? "—" : r[4].toLocaleString("ko-KR")}</td><td class="num">${r[5] ? won(r[5]) : "—"}</td><td class="num">${r[6] == null ? "—" : neg(r[6], r[6].toLocaleString("ko-KR", {maximumFractionDigits: 2}) + "억")}</td></tr>`).join("")}</tbody></table></div>
+      <p class="fm-hint">거래일은 공시에 적힌 변동일입니다. 거래금액이 음수면 판 것이고, 증여·상속·배당처럼 돈이 오가지 않은 변동은 금액이 비어 있습니다. 네이버 금융 지분현황.</p>`); };
   const key = keyCard();
   if(st.sec === "sum") html += `<div class="cp-sum${key ? "" : " one"}">${priceCard(!!key)}${key}</div>${finCard(true)}<div class="cp-sum half">${chainCard(true)}${disCard(true)}</div>`;
   else if(st.sec === "fin") html += finCard(false) + estCard() + consCard() + brokerCard() + beCard() + supCard() + evCard() || `<p class="fm-hint">받은 실적이 없습니다.</p>`;
   else if(st.sec === "fs") html += fsCard();
-  else if(st.sec === "val") html += bandCard() + secCard() + peerCard();
-  else if(st.sec === "flow") html += (fw && fw.html ? fw.html : `<div class="tr-card"><p class="fm-hint">${fw ? "이 종목은 수급 자료가 없습니다." : "수급 자료를 불러오는 중…"}</p></div>`) + holdCard();
+  else if(st.sec === "val") html += multCard() + bandCard() + ivCard() + secCard() + peerCard();
+  else if(st.sec === "flow") html += (fw && fw.html ? fw.html : `<div class="tr-card"><p class="fm-hint">${fw ? "이 종목은 수급 자료가 없습니다." : "수급 자료를 불러오는 중…"}</p></div>`) + holdCard() + ownCard() + ownChgCard();
   else if(st.sec === "chain") html += chainCard(false);
   else html += (calCard() + disCard(false)) || `<div class="tr-card"><p class="fm-hint">최근 30일 공시와 다가오는 일정이 없습니다.</p></div>`;
   const bar = document.querySelector(".top"); if(bar) el.style.setProperty("--cp-top", bar.offsetHeight + 8 + "px");
-  el.innerHTML = html + `<p class="fm-hint">자료: DART 정기보고서·공시, KRX 일별 시세, 관세청, 한국투자증권 Open API, 네이버 금융(컨센서스·목표주가·주주·밴드·업종 비교). ${esc(st.co.built)} 수집. 숫자는 받은 날 기준이라 그 뒤의 정정 공시는 반영되지 않았을 수 있습니다.</p>`;
+  el.innerHTML = html + `<p class="fm-hint">자료: DART 정기보고서·공시, KRX 일별 시세, 관세청, 한국투자증권 Open API, 네이버 금융(컨센서스·목표주가·주주·지분 변동·밴드·투자지표·업종 비교). ${esc(st.co.built)} 수집. 숫자는 받은 날 기준이라 그 뒤의 정정 공시는 반영되지 않았을 수 있습니다.</p>`;
 }
 document.addEventListener("click", e => {
   if(!st.el || !st.el.contains(e.target) || e.target.closest("[data-c]")) return;
@@ -267,6 +302,7 @@ document.addEventListener("click", e => {
   if((x = q("cpv"))){ st.fsv = x.dataset.cpv; return draw(); }
   if((x = q("cpb"))){ st.bandk = x.dataset.cpb; return draw(); }
   if((x = q("cpk"))){ st.trk = x.dataset.cpk; return draw(); }
+  if((x = q("cpi"))){ st.ivk = x.dataset.cpi; return draw(); }
   if((x = q("cpgo"))){ location.hash = "#/" + x.dataset.cpgo + "/" + encodeURIComponent(st.name); return; }
   if((x = q("cptr"))){ location.hash = "#/trade/" + encodeURIComponent(x.dataset.cptr); }
 });

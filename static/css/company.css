@@ -73,5 +73,9 @@ a.chip{text-decoration:none}
 .cp-leg i{font-style:normal;display:flex;align-items:center;gap:6px}
 .cp-leg b{display:inline-block;width:16px;height:3px;border-radius:2px}
 .cp-hbar{display:block;height:8px;border-radius:4px;background:var(--amber);opacity:.7;min-width:2px}
+.cp-own tbody th{white-space:normal;min-width:130px;max-width:280px}
+.cp-own tbody th small{display:block}
+.cp-own tr.grp th{max-width:none}
+.cp-own tr.grp th small{display:inline}
 @media (max-width:1000px){.cp-sum,.cp-sum.half{grid-template-columns:1fr}}
 @media (max-width:700px){.cp-fs th{min-width:118px;padding-left:14px}.cp-two{grid-template-columns:1fr}.cp-big b{font-size:28px}.cp-stats>div{padding:0 12px}.cp-nav button{flex:none}}
