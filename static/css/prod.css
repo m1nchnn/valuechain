@@ -45,6 +45,9 @@
 .pc-chip.pend{border-style:dashed;border-color:var(--orange);background:none}
 .pc-chip.gen{border-style:dotted;border-color:var(--muted);background:none}
 .pc-chip.gen b{color:var(--text2);font-weight:600}
+.pc-chip u,.pc-oldl{text-decoration:none;font:700 10.5px var(--sans);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 3px;align-self:center}
+.pc-oldl{margin-right:-8px}
+.pc-oldn{font:600 11px/1.7 var(--sans);color:var(--muted)}
 .pc-chip:hover,.pc-chip.on{box-shadow:0 0 0 2px color-mix(in srgb,var(--amber) 35%,transparent)}
 .pc-why{border-top:1px dashed var(--line2);background:color-mix(in srgb,var(--panel2) 55%,transparent);padding:7px 12px;color:var(--text2);font:500 12.5px/1.6 var(--sans);display:grid;gap:2px}
 .pc-why a,.pc-ev a,.pc-dn a{color:var(--amber);font-weight:600}
