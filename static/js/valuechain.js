@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612240936").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612241257").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
@@ -19,6 +19,7 @@ const GROUPS = [
     ["node","수주 흐름","최근 수주·뉴스가 어느 고객사에 몰렸고, 그 뒤 공급사 주가가 어떻게 움직였는지 봅니다."]]],
   ["vc","밸류체인",[["splc","공급망","회사 하나의 공급사와 고객사를 양옆에 펼쳐 봅니다."],["map","지도","공급망을 여러 단계로 펼친 지도입니다."],
     ["ripple","파급","한 회사에 일이 생기면 영향받는 종목을 차수별로 봅니다."],["matrix","매트릭스","공급사와 주요 고객사를 표로 놓고 겹치는 고객을 봅니다."],
+    ["prod","제품 체인","제품 하나를 공정 순서대로 놓고, 단계마다 어떤 품목을 누가 어느 회사에 넣는지 봅니다."],
     ["list","전체 관계","관계표 전체를 검색하고 걸러 봅니다."]]]];
 const groupOf = t => GROUPS.find(g => g[2].some(x => x[0] === t)) || GROUPS[3];
 const st = {tab:window.Flowmap ? "flow" : "splc", center:null, inds:new Set(), procs:new Set(), listq:"", peer:false, rows:new Set(), more:new Set(), fopen:false, hist:(() => { try{ return JSON.parse(localStorage.getItem("vc-hist")) || []; }catch(e){ return []; } })(), mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
@@ -507,7 +508,7 @@ function render(){
 
   document.querySelectorAll("#pbar .chip").forEach(b => b.classList.toggle("on", st.procs.has(b.dataset.p)));
   document.querySelectorAll("#ibar .chip").forEach(b => b.classList.toggle("on", st.inds.has(b.dataset.i)));
-  const canF = G[0] === "vc" || st.tab === "node", nF = st.inds.size + st.procs.size;
+  const canF = (G[0] === "vc" && st.tab !== "prod") || st.tab === "node", nF = st.inds.size + st.procs.size;
   $("#ibar").style.display = $("#pbar").style.display = canF && st.fopen ? "" : "none";  // 산업·공정 필터는 밸류체인과 수주 흐름에서만
   if((G[0] === "vc" || G[0] === "stock") && st.center && st.hist[0] !== st.center){ st.hist = [st.center, ...st.hist.filter(n => n !== st.center)].slice(0, 12); try{ localStorage.setItem("vc-hist", JSON.stringify(st.hist)); }catch(e){} }
   $("#trail").innerHTML = G[0] === "vc" || G[0] === "stock" ? trail() : "";
@@ -526,6 +527,11 @@ function render(){
   if(st.tab === "co"){  // 종목 페이지: static/js/company.js가 그린다(공개판에만)
     $("#main").innerHTML = `<div id="company"></div>`;
     if(window.Company) Company.mount($("#company"), D, st.center); else $("#company").textContent = "종목 페이지는 공개판(사이트)에서만 볼 수 있습니다.";
+    return;
+  }
+  if(st.tab === "prod"){  // 제품 체인: static/js/prod.js가 그린다(공개판에만)
+    $("#main").innerHTML = `<div id="prod"></div>`;
+    if(window.Prod) Prod.mount($("#prod"), D, st.arg); else $("#prod").textContent = "제품 체인은 공개판(사이트)에서만 볼 수 있습니다.";
     return;
   }
   if(st.tab === "trade"){  // 수출 모니터: static/js/trade.js가 그린다(공개판에만)
@@ -570,7 +576,7 @@ function render(){
 }
 function go(tab, center){ location.hash = "#/" + tab + (center ? "/" + encodeURIComponent(center) : ""); }
 function fromHash(){
-  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|lead|odd|node|replay|trade|co|issue|chain|cal|macro|inv)(?:\/(.+))?$/);
+  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|lead|odd|node|replay|trade|co|issue|chain|cal|macro|inv|prod)(?:\/(.+))?$/);
   st.arg = null;
   if(m){ st.tab = m[1]; if(m[2]){ const n = decodeURIComponent(m[2]); st.arg = n; if(D.nodes[n]) st.center = n; } }
   if(!st.center) st.center = Object.keys(D.nodes).sort((a,b)=>degree(b)-degree(a))[0];
