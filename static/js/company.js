@@ -111,18 +111,18 @@ function draw(){
   // 주가·밸류
   const last = s ? s[s.length - 1] : null, ret = k => s && s.length > k ? chg(last, s[s.length - 1 - k]) : null, cap = t ? P.cap[t] : null;
   const q4 = (c.q || []).slice(-4), full = q4.length === 4, ttm = i => full && q4.every(r => r[i] != null) ? q4.reduce((a, r) => a + r[i], 0) : null;
-  const rev = ttm(1), op = ttm(2), ni = ttm(3), capE = cap ? cap / 1e8 : null, eq = c.bs ? c.bs[3] : null;
+  const rev = ttm(1), op = ttm(2), ni = ttm(3), capE = cap ? cap / 1e8 : null, capP = t && P.capp && P.capp[t] ? P.capp[t] / 1e8 : 0, capT = capE ? capE + capP : null, eq = c.bs ? c.bs[3] : null;
   const first = s ? s.findIndex(x => x != null) : -1, ret1y = s && first >= 0 ? chg(last, s[first]) : null;
   const E = c.est && c.est.y.length ? c.est : null, e0 = E ? E.y[0] : null, cp = (x, d) => `<span style="color:${col(x)}">${pct(x, d)}</span>`;
-  const per = capE && ni > 0 ? capE / ni : null, perE = e0 && last && e0[4] > 0 ? last / e0[4] : null, pbr = capE && eq > 0 ? capE / eq : null, opm = rev > 0 && op != null ? op / rev * 100 : null;
+  const per = capT && ni > 0 ? capT / ni : null, perE = e0 && last && e0[4] > 0 ? last / e0[4] : null, pbr = capT && eq > 0 ? capT / eq : null, opm = rev > 0 && op != null ? op / rev * 100 : null;
   const NV = !!(E && E.src === "nv"), eName = NV ? "컨센서스" : "증권사 추정";
   const e1 = E && E.y[1] ? E.y[1] : null, yy = r => String(r[0]).slice(2) + "E", mul = (v, d) => v == null || !isFinite(v) || v <= 0 ? "—" : v.toFixed(d) + "배";
-  const fwd = (i, d, l) => !(E && capE) ? "" : stat(l + " " + yy(e0), e0[i] > 0 ? mul(capE / e0[i], d) : "—", e1 && e1[i] > 0 ? `${yy(e1)} ${mul(capE / e1[i], d)}` : eName);
+  const fwd = (i, d, l) => !(E && capT) ? "" : stat(l + " " + yy(e0), e0[i] > 0 ? mul(capT / e0[i], d) : "—", e1 && e1[i] > 0 ? `${yy(e1)} ${mul(capT / e1[i], d)}` : eName);
   const tpv = NV && E.tp && last ? [E.tp[0], E.tp[1], chg(E.tp[0], last)] : F && F.tpn ? [F.tp, F.tpn, F.tpu] : E && E.tp && last ? [E.tp[0], E.tp[1], chg(E.tp[0], last)] : null;
   const stat = (l, val, sub) => `<div><span>${l}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
   let html = `<div class="tr-card cp-head">${head}
     <div class="cp-px"><div class="cp-big"><b>${s ? won(last) : "—"}<small>원</small></b>${s ? `<span class="cp-chg" style="color:${col(ret(1))};background:color-mix(in srgb,${col(ret(1))} 10%,transparent)">${pct(ret(1), 2)}</span><small>${day(P.date).slice(5).replace("-", ".")} 종가</small>` : ""}</div>
-      <div class="cp-stats">${stat("시가총액", capE ? eok(Math.round(capE)) : "—")}${stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기")}${perE ? stat("PER " + String(e0[0]).slice(2) + "E", perE.toFixed(1) + "배", eName) : ""}${stat("PBR", pbr ? pbr.toFixed(2) + "배" : "—", eq != null ? ymq(c.bs[0]) + " 자본" : "")}${fwd(1, 2, "PSR")}${fwd(2, 1, "POR")}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${tpv ? stat("목표주가", won(tpv[0]), `${tpv[1] ? tpv[1] + "곳 · " : ""}${cp(tpv[2])}`) : ""}</div></div>
+      <div class="cp-stats">${stat("시가총액", capE ? eok(Math.round(capE)) : "—", capP ? "우선주 포함 " + eok(Math.round(capT)) : "")}${stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기")}${perE ? stat("PER " + String(e0[0]).slice(2) + "E", perE.toFixed(1) + "배", eName) : ""}${stat("PBR", pbr ? pbr.toFixed(2) + "배" : "—", eq != null ? ymq(c.bs[0]) + " 자본" : "")}${fwd(1, 2, "PSR")}${fwd(2, 1, "POR")}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${tpv ? stat("목표주가", won(tpv[0]), `${tpv[1] ? tpv[1] + "곳 · " : ""}${cp(tpv[2])}`) : ""}</div></div>
     <div class="cp-rets"><span>수익률</span>${[[5, "5일"], [20, "20일"], [60, "60일"], [120, "120일"]].map(([k, l]) => `<i>${l} ${cp(ret(k))}</i>`).join("")}<i>${s ? s.length - 1 - first : 0}일 ${cp(ret1y)}</i></div></div>
   <div class="cp-nav">${SECS.map(([k, l]) => `<button class="${st.sec === k ? "on" : ""}" data-cps="${k}">${l}</button>`).join("")}</div>`;
   // 칸 만들기
@@ -220,12 +220,12 @@ function draw(){
   const multCard = () => { if(!capE) return "";
     const C = [{l: "최근 4분기", rev, op, per, pbr}].concat((E ? E.y.slice(0, 3) : []).map(r => ({l: r[0] + "E", rev: r[1], op: r[2], per: last && r[4] > 0 ? last / r[4] : null, e: 1})));
     const row = (l, fn, cls) => `<tr${cls ? ` class="${cls}"` : ""}><th>${l}</th>${C.map(x => `<td class="num">${fn(x)}</td>`).join("")}</tr>`, sm = t => ` <small class="fm-mut">${t}</small>`;
-    return card("PSR·POR", `시가총액 ${eok(Math.round(capE))} · ${day(P.date)} 종가`, "",
+    return card("PSR·POR", `시가총액 ${eok(Math.round(capT))}${capP ? `(보통주 ${eok(Math.round(capE))} + 우선주 ${eok(Math.round(capP))})` : ""} · ${day(P.date)} 종가`, "",
       `<div class="scroll"><table class="cp-t"><thead><tr><th>기준</th>${C.map(x => `<th class="num">${x.l}</th>`).join("")}</tr></thead><tbody>
       ${row("매출", x => x.rev == null ? "—" : eok(Math.round(x.rev)))}${row("영업이익", x => x.op == null ? "—" : neg(x.op, eok(Math.round(x.op))))}
-      ${row("PSR" + sm("시가총액 ÷ 매출"), x => x.rev > 0 ? mul(capE / x.rev, 2) : "—", "b2")}${row("POR" + sm("시가총액 ÷ 영업이익"), x => x.op > 0 ? mul(capE / x.op, 1) : x.op != null ? "적자" : "—", "b2")}
+      ${row("PSR" + sm("시가총액 ÷ 매출"), x => x.rev > 0 ? mul(capT / x.rev, 2) : "—", "b2")}${row("POR" + sm("시가총액 ÷ 영업이익"), x => x.op > 0 ? mul(capT / x.op, 1) : x.op != null ? "적자" : "—", "b2")}
       ${row("PER", x => mul(x.per, 1))}${row("PBR", x => x.e ? "—" : mul(x.pbr, 2))}</tbody></table></div>
-      <p class="fm-hint">${E ? `E가 붙은 연도는 ${eName} 기준이고, 최근 4분기는 DART 분기 실적 합계입니다.` : "추정치가 없는 종목이라 최근 4분기(DART 분기 실적 합계) 값만 있습니다."} 시가총액은 보통주만 센 값이라, 우선주가 있는 회사는 아래 투자지표(보통주와 우선주를 합친 주식 수 기준)의 PSR·POR보다 낮게 나옵니다.</p>`); };
+      <p class="fm-hint">${E ? `E가 붙은 연도는 ${eName} 기준이고, 최근 4분기는 DART 분기 실적 합계입니다.` : "추정치가 없는 종목이라 최근 4분기(DART 분기 실적 합계) 값만 있습니다."}${capP ? " 시가총액은 보통주와 우선주를 각자 종가로 합친 값입니다. 아래 투자지표는 우선주에도 보통주 주가를 곱하는 셈이라 PSR·POR이 조금 더 높게 나옵니다." : ""}</p>`); };
   const IVG = [["val", "가치지표"], ["prof", "수익성"], ["grow", "성장성"], ["stab", "안정성"], ["act", "활동성"]];
   const ivCard = () => { const V = X.iv; if(!V) return "";
     const G = IVG.filter(([g]) => V[g] && V[g].length); if(!G.length) return "";
@@ -245,10 +245,11 @@ function draw(){
   const peerCard = () => { if(!capE) return "";
     if(!st.byT){ st.byT = {}; Object.entries(st.D.nodes).forEach(([k, x]) => { if(x.ticker) st.byT[x.ticker] = k; }); }
     const capOf = k => { const tk = (st.D.nodes[k] || {}).ticker; return tk && P.cap[tk] ? P.cap[tk] / 1e8 : null; };
-    const met = k => { const x = st.co.cos[k] || {}, cp0 = capOf(k), q = x.q || [], a = q.slice(-4), b = q.slice(-8, -4), sum = (r, i) => r.length === 4 && r.every(y => y[i] != null) ? r.reduce((s, y) => s + y[i], 0) : null;
+    const capAll = k => { const tk = (st.D.nodes[k] || {}).ticker, v = capOf(k); return v ? v + ((P.capp || {})[tk] || 0) / 1e8 : null; };
+    const met = k => { const x = st.co.cos[k] || {}, cp0 = capAll(k), q = x.q || [], a = q.slice(-4), b = q.slice(-8, -4), sum = (r, i) => r.length === 4 && r.every(y => y[i] != null) ? r.reduce((s, y) => s + y[i], 0) : null;
       const rv = sum(a, 1), o = sum(a, 2), nn = sum(a, 3), rv0 = sum(b, 1), e = x.bs ? x.bs[3] : null;
       const ex = e0 && x.est && x.est.y ? x.est.y.find(r => r[0] === e0[0]) : null;
-      return {k, cap: cp0, psr: cp0 && rv > 0 ? cp0 / rv : null, por: cp0 && o > 0 ? cp0 / o : null, psrE: cp0 && ex && ex[1] > 0 ? cp0 / ex[1] : null, porE: cp0 && ex && ex[2] > 0 ? cp0 / ex[2] : null, per: cp0 && nn > 0 ? cp0 / nn : null, pbr: cp0 && e > 0 ? cp0 / e : null, opm: rv > 0 && o != null ? o / rv * 100 : null, roe: e > 0 && nn != null ? nn / e * 100 : null, g: rv0 > 0 && rv != null ? (rv / rv0 - 1) * 100 : null}; };
+      return {k, cap: capOf(k), psr: cp0 && rv > 0 ? cp0 / rv : null, por: cp0 && o > 0 ? cp0 / o : null, psrE: cp0 && ex && ex[1] > 0 ? cp0 / ex[1] : null, porE: cp0 && ex && ex[2] > 0 ? cp0 / ex[2] : null, per: cp0 && nn > 0 ? cp0 / nn : null, pbr: cp0 && e > 0 ? cp0 / e : null, opm: rv > 0 && o != null ? o / rv * 100 : null, roe: e > 0 && nn != null ? nn / e * 100 : null, g: rv0 > 0 && rv != null ? (rv / rv0 - 1) * 100 : null}; };
     const w = c.w || X.w, same = w ? Object.keys(st.co.cos).filter(k => k !== n && st.co.cos[k].w === w && capOf(k)) : [];
     const fg = (X.pe || []).map(p => st.byT[p[0]]).filter(k => k && capOf(k)), out = (X.pe || []).filter(p => !st.byT[p[0]]).map(p => p[1]);
     const peers = fg.length ? fg : same.slice().sort((a, b) => Math.abs(Math.log(capOf(a) / capE)) - Math.abs(Math.log(capOf(b) / capE))).slice(0, 5);
@@ -259,7 +260,7 @@ function draw(){
       `<div class="scroll"><table class="cp-t"><thead><tr><th>회사</th><th class="num">시가총액</th><th class="num">PER</th><th class="num">PBR</th><th class="num">PSR</th><th class="num">POR</th>${e0 ? `<th class="num">PSR ${yy(e0)}</th><th class="num">POR ${yy(e0)}</th>` : ""}<th class="num">영업이익률</th><th class="num">ROE</th><th class="num">매출 증가율</th></tr></thead><tbody>
       ${line(met(n), "b2", esc(n))}${peers.map(k => line(met(k), "", `<button class="lnk" data-c="${esc(k)}">${esc(k)}</button>`)).join("")}
       ${same.length >= 4 ? line({cap: med("cap"), per: med("per"), pbr: med("pbr"), psr: med("psr"), por: med("por"), psrE: med("psrE"), porE: med("porE"), opm: med("opm"), roe: med("roe"), g: med("g")}, "sub", `${esc(w)} ${same.length + 1}곳 중간값`) : ""}</tbody></table></div>
-      <p class="fm-hint">값은 이 사이트의 기준으로 다시 계산했습니다: 최근 4분기 합계(DART)와 ${day(P.date)} 종가. PSR·POR은 시가총액 ÷ 매출·영업이익이고, ${e0 ? `${yy(e0)}가 붙은 칸은 그해 추정치로 나눈 값입니다(추정치가 없는 회사는 빈칸). ` : ""}매출 증가율은 최근 4분기 합계를 그 앞 4분기와 견준 값입니다. 중간값은 이 사이트 관계표에 있는 같은 업종 상장사만 센 것입니다.${out.length ? ` 에프앤가이드 경쟁사 가운데 관계표에 없는 회사: ${esc(out.join(", "))}.` : ""}</p>`); };
+      <p class="fm-hint">값은 이 사이트의 기준으로 다시 계산했습니다: 최근 4분기 합계(DART)와 ${day(P.date)} 종가. PER·PBR·PSR·POR을 계산할 때는 우선주 시가총액을 더하고(시가총액 칸은 보통주), PSR·POR은 시가총액 ÷ 매출·영업이익이며, ${e0 ? `${yy(e0)}가 붙은 칸은 그해 추정치로 나눈 값입니다(추정치가 없는 회사는 빈칸). ` : ""}매출 증가율은 최근 4분기 합계를 그 앞 4분기와 견준 값입니다. 중간값은 이 사이트 관계표에 있는 같은 업종 상장사만 센 것입니다.${out.length ? ` 에프앤가이드 경쟁사 가운데 관계표에 없는 회사: ${esc(out.join(", "))}.` : ""}</p>`); };
   const holdCard = () => { const S = X.sh || []; if(!S.length) return "";
     const mx = Math.max(...S.map(r => r[2] || 0)) || 1;
     return card("주요 주주", "보통주 기준", "",
