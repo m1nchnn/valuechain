@@ -103,9 +103,10 @@ function draw(){
   const sup = st.D.rows.filter(r => r.c === n && !r.stage && r.type !== "과거"), cus = st.D.rows.filter(r => r.s === n && !r.stage && r.type !== "과거");
   const fw = st.fw && st.fw.name === n ? st.fw : null, F = fw && fw.v, evs = st.evs && st.evs.name === n ? st.evs.ev : [];
   const head = `<div class="tr-top"><h3>${esc(n)}</h3><span class="fm-mut">${t ? esc(t) + (v.market ? " · " + esc(v.market.replace("코스피", "KOSPI").replace("코스닥", "KOSDAQ")) : "") : "비상장·해외"}</span>
-      <span class="tr-span"><button class="chip" data-cpgo="splc">공급망 지도</button><button class="chip" data-cpgo="ripple">파급</button>${c.rc ? `<a class="chip" target="_blank" rel="noopener" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${esc(c.rc)}">최근 보고서 ↗</a>` : ""}</span></div>
-    ${v.sector || v.prod ? `<p class="cp-about">${esc(v.sector || v.prod)}</p>` : ""}`;
+      <span class="tr-span">${v.solo ? "" : `<button class="chip" data-cpgo="splc">공급망 지도</button><button class="chip" data-cpgo="ripple">파급</button>`}${c.rc ? `<a class="chip" target="_blank" rel="noopener" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${esc(c.rc)}">최근 보고서 ↗</a>` : ""}</span></div>
+    ${v.sector || v.prod || v.biz ? `<p class="cp-about">${esc(v.sector || v.prod || v.biz)}${v.solo && v.prod && v.biz ? ` <span class="fm-mut">· KRX 업종 분류: ${esc(v.biz)}</span>` : ""}</p>` : ""}`;
   if(!s && !c.q && !c.a){
+    if(v.solo){ el.innerHTML = `<div class="tr-card cp-head">${head}<p class="fm-hint">${st.px2 ? "시세·재무를 아직 받지 못한 종목입니다. 다음 아침 갱신 때 채워집니다." : "종목 데이터를 불러오는 중…"}</p></div>`; return; }
     el.innerHTML = `<div class="tr-card cp-head">${head}<p class="fm-hint">국내 상장사가 아니거나 시세·재무를 받지 못한 회사입니다. 공급망 관계는 아래에서 볼 수 있습니다.</p></div><div class="tr-card"><div class="tr-two">${relList(cus, "c", "고객사", "")}${relList(sup, "s", "공급사", "")}</div></div>`; return;
   }
   // 주가·밸류
@@ -152,7 +153,7 @@ function draw(){
   const dd = x => Math.round((new Date(x + "T00:00:00") - new Date(new Date().toDateString())) / 864e5);
   const evChips = k => evs.slice(0, k).map(e => `<a class="chip" href="#/cal">${+e.d.slice(5, 7)}.${e.d.slice(8)} · ${esc(e.k === "국내 실적" ? "잠정실적 공시 예상" : e.t)} · D-${dd(e.d)}</a>`).join("");
   const calCard = () => evs.length ? card("다가오는 일정", "일정 탭에서 자세히", "", `<div class="cp-ev">${evChips(8)}</div>`) : "";
-  const chainCard = brief => card("공급망", brief ? "매출 비중이 확인된 곳부터" : "", brief ? more("chain", "전체") : `<button class="chip" data-cpgo="splc">공급망 지도에서 보기</button>`,
+  const chainCard = brief => v.solo ? (brief ? "" : card("공급망", "", "", `<p class="fm-hint">이 회사는 아직 공급망 관계표에 없습니다. 공시·기사에서 납품 관계가 확인되면 여기에 공급사와 고객사가 나옵니다.</p>`)) : card("공급망", brief ? "매출 비중이 확인된 곳부터" : "", brief ? more("chain", "전체") : `<button class="chip" data-cpgo="splc">공급망 지도에서 보기</button>`,
     `<div class="tr-two">${relList(cus, "c", "고객사", "매출 비중이 확인된 곳부터 보입니다.", brief ? 5 : 30)}${relList(sup, "s", "공급사", "", brief ? 5 : 30)}</div>
     ${c.trade && !brief ? `<h4 class="tr-h">관련 수출 품목 <span class="fm-mut">관세청 통관 통계</span></h4><div class="tr-cos">${c.trade.map(x => `<button class="chip" data-cptr="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}`);
   const disList = k => `<div class="cp-dis">${c.dis.slice(0, k).map(d => `<a target="_blank" rel="noopener" href="https://dart.fss.or.kr/dsaf001/main.do?rcpNo=${esc(d[2])}"><span>${day(d[0]).slice(5)}</span>${esc(d[1])}</a>`).join("")}</div>`;
@@ -307,7 +308,14 @@ document.addEventListener("click", e => {
   if((x = q("cpgo"))){ location.hash = "#/" + x.dataset.cpgo + "/" + encodeURIComponent(st.name); return; }
   if((x = q("cptr"))){ location.hash = "#/trade/" + encodeURIComponent(x.dataset.cptr); }
 });
-window.Company = {mount(el, D, name){ st.el = el; st.D = D; st.name = name; draw(); load().then(draw);
+// 관계표에 없는 상장사(solo)의 일별 종가는 data/prices2.json에 따로 있다: 그런 종목을 처음 열 때 한 번 받아 합친다
+function loadSolo(){
+  if(st.px2) return st.px2;
+  if(!st.px) return Promise.resolve();
+  st.px2 = fetch("data/prices2.json?v=" + VER).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { if(j && j.p && st.px) Object.assign(st.px.p, j.p); });
+  return st.px2;
+}
+window.Company = {mount(el, D, name){ st.el = el; st.D = D; st.name = name; draw(); load().then(() => { draw(); if((D.nodes[name] || {}).solo) return Promise.resolve(loadSolo()).then(draw); });
   if(window.Events) Events.forCompany(name).then(ev => { st.evs = {name, ev}; draw(); });
   const tk = (D.nodes[name] || {}).ticker;
   if(/^\d{6}$/.test(tk || "") && !(tk in st.dx)){ const d = new Date(), stamp = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate();   // 상세 파일은 날마다 바뀌어 날짜로 캐시를 가른다

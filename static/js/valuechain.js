@@ -1,11 +1,12 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612241530").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612251410").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
-// 큰 메뉴: 홈(수급 지도) · 시장 · 발굴 · 밸류체인. 수급 지도·리플레이·발굴 화면은 공개판에만 있어 PC판은 공급망에서 시작한다
+// 큰 메뉴: 홈(안내) · 수급 · 시장 · 종목 · 발굴 · 밸류체인. 홈·수급 지도·리플레이·발굴 화면은 공개판에만 있어 PC판은 공급망에서 시작한다
 const GROUPS = [
-  ["home","홈",[["flow","수급 지도","어느 테마에 돈이 붙고 있는지 한눈에 봅니다. 종목은 회사 본업 기준으로 테마에 넣었습니다. 오른쪽일수록 시장보다 강하고, 위쪽일수록 오르는 날에 거래대금이 붙습니다."],
+  ["home","홈",[["home","홈","국내 상장사의 공급망·수급·실적을 한 화면에서 봅니다."]]],
+  ["flow","수급",[["flow","수급 지도","어느 테마에 돈이 붙고 있는지 한눈에 봅니다. 종목은 회사 본업 기준으로 테마에 넣었습니다. 오른쪽일수록 시장보다 강하고, 위쪽일수록 오르는 날에 거래대금이 붙습니다."],
     ["inv","외국인·기관","외국인과 기관이 어느 테마와 종목을 사고파는지 시가총액 대비 순매수로 봅니다. 신용 잔고·공매도·목표주가 괴리도 함께 봅니다."]]],
   ["market","시장",[["replay","장중 리플레이","그날 지수 움직임 위에 증권 속보를 시각대로 찍어 다시 돌려 봅니다."],
     ["issue","이슈 포착","최근 며칠 증권 속보를 이야기 단위로 묶어 무슨 일이 있었고 어떤 소식이 흐름을 바꿨는지 봅니다."],
@@ -21,8 +22,8 @@ const GROUPS = [
     ["ripple","파급","한 회사에 일이 생기면 영향받는 종목을 차수별로 봅니다."],["matrix","매트릭스","공급사와 주요 고객사를 표로 놓고 겹치는 고객을 봅니다."],
     ["prod","제품 체인","제품 하나를 공정 순서대로 놓고, 단계마다 어떤 품목을 누가 어느 회사에 넣는지 봅니다."],
     ["list","전체 관계","관계표 전체를 검색하고 걸러 봅니다."]]]];
-const groupOf = t => GROUPS.find(g => g[2].some(x => x[0] === t)) || GROUPS[3];
-const st = {tab:window.Flowmap ? "flow" : "splc", center:null, inds:new Set(), procs:new Set(), listq:"", peer:false, rows:new Set(), more:new Set(), fopen:false, hist:(() => { try{ return JSON.parse(localStorage.getItem("vc-hist")) || []; }catch(e){ return []; } })(), mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
+const groupOf = t => GROUPS.find(g => g[2].some(x => x[0] === t)) || GROUPS[GROUPS.length - 1];
+const st = {tab:window.Home ? "home" : "splc", center:null, inds:new Set(), procs:new Set(), listq:"", peer:false, rows:new Set(), more:new Set(), fopen:false, hist:(() => { try{ return JSON.parse(localStorage.getItem("vc-hist")) || []; }catch(e){ return []; } })(), mx:[], mxall:true, lf:{kind:"", stage:"", type:"", item:"", news:""}};
 const IDX = {s:{}, c:{}};  // IDX.s[회사] = 그 회사의 공급사 줄, IDX.c[회사] = 그 회사의 고객사 줄
 for(const r of D.rows){ (IDX.s[r.c] = IDX.s[r.c] || []).push(r); (IDX.c[r.s] = IDX.c[r.s] || []).push(r); }
 // 근거 종류 → [색 묶음, 강도 순서(작을수록 단단함)]
@@ -119,6 +120,34 @@ function peers(c){
 function tally(rows){ const n = [0,0,0,0]; rows.forEach(r => n[rank(r)]++);
   return `납품 ${n[0]}` + (n[1] ? ` · 간접 ${n[1]}` : "") + (n[2] ? ` · 파트너·과거 ${n[2]}` : "") + (n[3] ? ` · 진행 중 ${n[3]}` : ""); }
 function hbar(v, max, soft){ return `<span class="bar-t"><span class="bar-f${soft ? " soft" : ""}" style="width:${Math.max(3, Math.min(100, v/max*100)).toFixed(0)}%"></span></span>`; }
+// 검색 자동완성: 이름·종목코드·다른 이름으로 찾아 시가총액 순으로 8곳까지 보여 준다(종목이 2,500곳이라 브라우저 기본 목록으로는 고르기 어렵다)
+const SIDX = Object.entries(D.nodes).map(([n, v]) => ({n, v, k:[n.toLowerCase(), v.ticker || ""].concat(v.alias || [])}));
+const MKT = {KOSPI:"코스피", KOSDAQ:"코스닥"};
+function matches(q){
+  q = q.trim().toLowerCase(); if(!q) return [];
+  const out = [];
+  for(const x of SIDX){ let s = 9;
+    for(const k of x.k){ if(k === q){ s = 0; break; } if(k.startsWith(q)) s = Math.min(s, 1); else if(k.includes(q)) s = Math.min(s, 2); }
+    if(s < 9) out.push([s, -(x.v.mcap || 0), x]); }
+  return out.sort((a, b) => a[0] - b[0] || a[1] - b[1]).slice(0, 8).map(x => x[2]);
+}
+function suggest(inp){
+  const box = document.createElement("div"); box.className = "sug"; box.hidden = true; inp.parentNode.appendChild(box);
+  let list = [], at = -1;
+  const pick = n => { inp.value = ""; list = []; box.hidden = true; inp.blur(); go(st.tab==="ripple"||st.tab==="map"||st.tab==="co"?st.tab:"splc", n); };
+  const paint = () => { box.hidden = !list.length;
+    box.innerHTML = list.map((x, i) => `<button type="button" class="sug-i${i === at ? " on" : ""}" data-sg="${i}"><b>${esc(x.n)}</b><span>${x.v.ticker ? esc(x.v.ticker) + (x.v.market ? " · " + esc(MKT[x.v.market] || x.v.market) : "") : "비상장·해외"}</span><em>${x.v.solo ? "기업 정보" : "공급망 " + degree(x.n) + "건"}</em></button>`).join(""); };
+  inp.addEventListener("input", () => { list = matches(inp.value); at = -1; paint(); });
+  inp.addEventListener("focus", () => { if(inp.value.trim()){ list = matches(inp.value); paint(); } });
+  inp.addEventListener("blur", () => setTimeout(() => { box.hidden = true; }, 180));
+  inp.addEventListener("keydown", e => {
+    if(e.key === "Escape"){ box.hidden = true; return; }
+    if((e.key !== "ArrowDown" && e.key !== "ArrowUp") || !list.length) return;
+    e.preventDefault(); at = (at + (e.key === "ArrowDown" ? 1 : -1) + list.length) % list.length; paint(); });
+  box.addEventListener("pointerdown", e => { const b = e.target.closest("[data-sg]"); if(b){ e.preventDefault(); pick(list[+b.dataset.sg].n); } });
+  inp.form.addEventListener("submit", e => { e.preventDefault(); const n = at >= 0 ? list[at].n : list[0] ? list[0].n : resolve(inp.value);
+    if(n) pick(n); else { inp.value = ""; inp.placeholder = "찾을 수 없음"; } });
+}
 function exBar(r){  // 노출: 숫자 대신 막대로 비교한다. '매출 비중'만 진한 막대(같은 기준끼리 비교 가능), 나머지 기준은 옅은 막대
   if(!r.xb) return `<span class="nox" title="매출 비중은 공급계약 공시(계약 금액 ÷ 매출)나 사업보고서 주요 매출처에서만 계산합니다. 이 관계의 근거에는 금액·비중이 없습니다">비중 미확인 · 근거 ${esc(r.kind)}</span>`;
   const share = r.xb === "매출 비중";
@@ -512,7 +541,12 @@ function render(){
   $("#ibar").style.display = $("#pbar").style.display = canF && st.fopen ? "" : "none";  // 산업·공정 필터는 밸류체인과 수주 흐름에서만
   if((G[0] === "vc" || G[0] === "stock") && st.center && st.hist[0] !== st.center){ st.hist = [st.center, ...st.hist.filter(n => n !== st.center)].slice(0, 12); try{ localStorage.setItem("vc-hist", JSON.stringify(st.hist)); }catch(e){} }
   $("#trail").innerHTML = G[0] === "vc" || G[0] === "stock" ? trail() : "";
-  $("#hero").style.display = st.tab === "co" ? "none" : "";   // 종목 페이지는 회사 이름이 제목이라 안내 칸을 뺀다
+  $("#hero").style.display = st.tab === "co" || st.tab === "home" ? "none" : "";   // 종목 페이지는 회사 이름이, 홈은 자기 안내가 제목이라 안내 칸을 뺀다
+  if(st.tab === "home"){  // 홈: static/js/home.js가 그린다(공개판에만)
+    $("#main").innerHTML = `<div id="home"></div>`;
+    if(window.Home) Home.mount($("#home"), D, {groups:GROUPS, stats:STATS, suggest}); else $("#home").textContent = "홈은 공개판(사이트)에서만 볼 수 있습니다.";
+    return;
+  }
   $("#hero").innerHTML = `<div><span class="tag">${G[1]}</span><h1>${T[1]}</h1>${canF ? `<button class="fbtn${nF ? " on" : ""}">산업·공정 필터${nF ? ` · ${[...st.inds, ...st.procs].map(esc).join(", ")}` : ""} ${st.fopen ? "▴" : "▾"}</button>` : ""}<p>${T[2]}</p></div>`;
   if(st.tab === "flow" || st.tab === "lead" || st.tab === "odd"){  // 수급 지도: static/js/flowmap.js가 그린다(공개판에만 있다)
     $("#main").innerHTML = `<div id="flowmap"></div>`;
@@ -574,19 +608,25 @@ function render(){
   const ma = $("#mxall"); if(ma) ma.onchange = () => { st.mxall = ma.checked; render(); };
   const lq = $("#lq"); if(lq){ lq.oninput = () => { st.listq = lq.value; const p = lq.selectionStart; render(); const n=$("#lq"); n.focus(); n.setSelectionRange(p,p); }; }
 }
+const solo = n => !!(D.nodes[n] || {}).solo;   // 관계 줄이 없는 상장사(종목 페이지만 있다)
+const keep = tab => tab !== "co" && solo(st.center) ? null : st.center;
 function go(tab, center){ location.hash = "#/" + tab + (center ? "/" + encodeURIComponent(center) : ""); }
 function fromHash(){
-  const m = location.hash.match(/^#\/(splc|map|ripple|matrix|list|flow|lead|odd|node|replay|trade|co|issue|chain|cal|macro|inv|prod)(?:\/(.+))?$/);
+  const m = location.hash.match(/^#\/(home|splc|map|ripple|matrix|list|flow|lead|odd|node|replay|trade|co|issue|chain|cal|macro|inv|prod)(?:\/(.+))?$/);
   st.arg = null;
   if(m){ st.tab = m[1]; if(m[2]){ const n = decodeURIComponent(m[2]); st.arg = n; if(D.nodes[n]) st.center = n; } }
+  if(st.center && solo(st.center) && st.tab !== "co"){  // 관계표에 없는 상장사: 공급망 화면 대신 종목 페이지로 보낸다
+    if(st.arg === st.center && ["splc","map","ripple"].includes(st.tab)){ location.replace("#/co/" + encodeURIComponent(st.center)); return; }
+    st.center = null;
+  }
   if(!st.center) st.center = Object.keys(D.nodes).sort((a,b)=>degree(b)-degree(a))[0];
   render(); window.scrollTo(0,0);
 }
 
 document.addEventListener("click", e => {
   const c = e.target.closest("[data-c]"); if(c){ go(st.tab==="ripple"||st.tab==="map"||st.tab==="co"?st.tab:"splc", c.dataset.c); return; }
-  const t = e.target.closest(".tab"); if(t){ go(t.dataset.t, st.center); return; }
-  const g = e.target.closest(".navb"); if(g){ go(GROUPS.find(x => x[0] === g.dataset.g)[2][0][0], st.center); return; }
+  const t = e.target.closest(".tab"); if(t){ go(t.dataset.t, keep(t.dataset.t)); return; }
+  const g = e.target.closest(".navb"); if(g){ const to = GROUPS.find(x => x[0] === g.dataset.g)[2][0][0]; go(to, keep(to)); return; }
   const x = e.target.closest("[data-sx]"); if(x){ st.peer = !st.peer; render(); return; }
   const tg = (set, k) => { set.has(k) ? set.delete(k) : set.add(k); render(); };
   if(e.target.closest("[data-back]")){ history.length > 1 ? history.back() : go("splc"); return; }
@@ -602,17 +642,16 @@ document.addEventListener("click", e => {
   else return;
   render();
 });
-$("#sf").addEventListener("submit", e => { e.preventDefault(); const n = resolve($("#q").value); $("#q").value = "";
-  if(n) go(st.tab==="ripple"||st.tab==="map"||st.tab==="co"?st.tab:"splc", n); else $("#q").placeholder = "찾을 수 없음"; });
+suggest($("#q"));
 window.addEventListener("hashchange", fromHash);
 
-$("#names").innerHTML = Object.entries(D.nodes).map(([n,v]) => `<option value="${esc(n)}">${esc(v.ticker||"")}</option>`).join("");
 $("#ibar").insertAdjacentHTML("beforeend", D.inds.map(p => `<button class="chip" data-i="${esc(p)}">${esc(p)}</button>`).join(""));
 $("#pbar").insertAdjacentHTML("beforeend", D.procs.map(p => `<button class="chip" data-p="${esc(p)}">${esc(p)}</button>`).join(""));
 const dates = Object.values(D.nodes).map(v=>v.mdate).filter(Boolean).sort();
 const conf = D.rows.filter(r => !r.stage), hard = conf.filter(r => ev(r.kind)[1] <= 1).length;
-$("#stamp").textContent = `관계 ${conf.length} · 진행 중 ${D.rows.length-conf.length} · 기사 근거 ${D.rows.filter(r => allEv(r).some(x => x.kind === "뉴스")).length} · 기업 ${Object.keys(D.nodes).length} · 공시 근거 ${Math.round(hard/conf.length*100)}% · 갱신 ${D.built}`;
-$("#foot").innerHTML = (D.public
+const STATS = {rel:conf.length, pend:D.rows.length-conf.length, news:D.rows.filter(r => allEv(r).some(x => x.kind === "뉴스")).length, cos:Object.values(D.nodes).filter(v => !v.solo).length,
+  pages:Object.values(D.nodes).filter(v => v.ticker).length, hard:Math.round(hard/conf.length*100), built:D.built};
+$("#foot").innerHTML = `<div class="stamp">관계 ${STATS.rel.toLocaleString("ko-KR")}건 · 진행 중 ${STATS.pend} · 기사 근거 ${STATS.news} · 공급망에 있는 기업 ${STATS.cos.toLocaleString("ko-KR")}곳 · 종목 페이지 ${STATS.pages.toLocaleString("ko-KR")}곳 · 공시 근거 ${STATS.hard}% · 갱신 ${STATS.built}</div>` + (D.public
   ? `투자 권유가 아닙니다. 관계는 DART 공시·정기보고서, 언론 보도, 증권사 리포트, 그로쓰리서치 보고서·기업탐방에서 나온 것이고, 근거 날짜 이후 바뀌었을 수 있습니다(⏳ = 근거 1년 경과, '업계 통용' = 공시에는 없지만 시장에 알려진 납품 관계, 빨간 배지 = 원문 확인 전, 점선 표시 = 협의·샘플·MOU 단계로 아직 거래가 아님, '파트너' = 생태계·인증·제휴로 납품 거래가 아님). 공정 칸은 공급사의 본업이 아니라 그 거래에서 실제로 공급한 품목·서비스 기준입니다. 시가총액: KRX${dates.length?" "+dates[dates.length-1]+" 종가 기준":""}.`
   : `PC판: 근거를 볼트 경로로 표시합니다.`) + `<div class="legend">${legend()}</div>`;
 // 밝게·어둡게: 고른 값을 이 브라우저에 기억한다
