@@ -1,5 +1,7 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612281514").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); }).then(D => {
+fetch("data/valuechain.json?v=202612281525").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
+.then(D => fetch("data/caps.json?d=" + new Date().toISOString().slice(0, 13)).then(r => r.ok ? r.json() : null).catch(() => null).then(C => { if(C && C.m) for(const n in C.m) if(D.nodes[n]) D.nodes[n].mcap = C.m[n]; if(C) D.capDate = C.date; return D; }))
+.then(D => {
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const built = new Date(D.built);
