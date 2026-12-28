@@ -23,3 +23,5 @@
 .mc-leg i.fw-fi{background:var(--amber)}.mc-leg i.fw-oi{background:var(--orange)}
 @media (max-width:1000px){.fw-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:640px){.fw-grid{grid-template-columns:1fr}}
+.fw-dot{stroke:none}.fw-dot.fw-f{fill:var(--amber)}.fw-dot.fw-o{fill:var(--orange)}
+.fm-tick.fw-ft{fill:var(--amber)}.fm-tick.fw-ot{fill:var(--orange)}

@@ -82,15 +82,22 @@ function companyCard(code){
 function fundsCard(){
   const d = st.data; if(!d || !d.funds || d.funds.length < 30) return "";
   const F = d.funds, last = F[F.length - 1], m1 = F[Math.max(0, F.length - 21)], pos = i => Math.round(F.filter(r => r[i] <= last[i]).length / F.length * 100);
-  const W = 560, H = 200, PL = 8, PR = 8, PT = 10, PB = 22, line = (i, cls) => { const v = F.map(r => r[i]), lo = Math.min(...v), hi = Math.max(...v);
-    return `<path d="${v.map((x, k) => (k ? "L" : "M") + (PL + k / (v.length - 1) * (W - PL - PR)).toFixed(1) + " " + (PT + (hi - x) / ((hi - lo) || 1) * (H - PT - PB)).toFixed(1)).join("")}" class="fw-l ${cls}"/>`; };
+  // 왼쪽 축 = 고객예탁금, 오른쪽 축 = 신용융자 잔고(둘 다 조 원). 눈금 칸 수를 맞춰 가로선을 함께 쓴다
+  const W = 860, H = 320, PL = 50, PR = 50, PT = 16, PB = 28, n = F.length, X = i => PL + i / (n - 1) * (W - PL - PR);
+  const axis = i => { const v = F.map(r => r[i] / 1e4), lo = Math.min(...v), hi = Math.max(...v), raw = (hi - lo) / 4 || 1, p10 = Math.pow(10, Math.floor(Math.log10(raw)));
+    const step = [1, 2, 2.5, 5, 10].map(m => m * p10).find(x => x >= raw), base = Math.floor(lo / step) * step; return {v, step, base, n: Math.ceil((hi - base) / step - 1e-9)}; };
+  const A = axis(1), B = axis(2), N = Math.max(A.n, B.n), Y = (a, x) => PT + (1 - (x - a.base) / (a.step * N)) * (H - PT - PB), fmt = (a, x) => (a.step < 1 ? x.toFixed(1) : Math.round(x)) + "조";
+  let ax = "", lastM = "";
+  for(let j = 0; j <= N; j++){ const y = Y(A, A.base + A.step * j);
+    ax += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" class="fm-grid"/><text x="${PL - 8}" y="${y + 4}" text-anchor="end" class="fm-tick fw-ot">${fmt(A, A.base + A.step * j)}</text><text x="${W - PR + 8}" y="${y + 4}" class="fm-tick fw-ft">${fmt(B, B.base + B.step * j)}</text>`; }
+  F.forEach((r, i) => { const m = r[0].slice(0, 7); if(m !== lastM && i && (+m.slice(5) - 1) % 3 === 0 && X(i) > PL + 24 && X(i) < W - PR - 24) ax += `<line x1="${X(i)}" x2="${X(i)}" y1="${H - PB}" y2="${H - PB + 4}" class="fm-grid"/><text x="${X(i)}" y="${H - 8}" text-anchor="middle" class="fm-tick">${m.slice(2).replace("-", ".")}</text>`; lastM = m; });
+  const line = (a, cls) => `<path d="${a.v.map((x, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(a, x).toFixed(1)).join("")}" class="fw-l ${cls}"/><circle cx="${X(n - 1)}" cy="${Y(a, a.v[n - 1])}" r="3.5" class="fw-dot ${cls}"/>`;
   const k = (l, v, sub) => `<div class="tr-k"><span>${l}</span><b>${v}</b><small>${sub}</small></div>`, ch = (a, b) => { const x = (a / b - 1) * 100; return `한 달 전보다 ${pct(x, 1)}`; };
   return `<div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">증시 자금 (빚투)</h4><span class="fm-mut">${last[0]} · 최근 ${F.length}거래일</span></div>
     <div class="tr-kpis">${k("고객예탁금", jo(last[1]), `${ch(last[1], m1[1])} · 기간 중 ${pos(1)}%`)}${k("신용융자 잔고", jo(last[2]), `${ch(last[2], m1[2])} · 기간 중 ${pos(2)}%`)}
       ${k("신용 ÷ 예탁금", (last[2] / last[1] * 100).toFixed(1) + "%", `한 달 전 ${(m1[2] / m1[1] * 100).toFixed(1)}%`)}${k("미수금", (last[3] / 1e4).toFixed(2) + "조", ch(last[3], m1[3]))}</div>
-    <svg class="fm-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="증시 자금 흐름">${line(1, "fw-o")}${line(2, "fw-f")}
-      <text x="${PL}" y="${H - 6}" class="fm-tick">${F[0][0].slice(2, 7).replace("-", ".")}</text><text x="${W - PR}" y="${H - 6}" text-anchor="end" class="fm-tick">${last[0].slice(2, 7).replace("-", ".")}</text></svg>
-    <div class="mc-leg"><span><i class="fw-oi"></i>고객예탁금</span><span><i class="fw-fi"></i>신용융자 잔고</span><span class="fm-mut">선마다 자기 최저 ~ 최고에 맞춰 그렸습니다</span></div>
+    <svg class="fm-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="증시 자금 흐름">${ax}${line(A, "fw-o")}${line(B, "fw-f")}</svg>
+    <div class="mc-leg"><span><i class="fw-oi"></i>고객예탁금 (왼쪽 축)</span><span><i class="fw-fi"></i>신용융자 잔고 (오른쪽 축)</span><span class="fm-mut">${F[0][0]} ~ ${last[0]} · 단위 조 원</span></div>
     <p class="fm-hint">신용융자가 예탁금보다 빨리 늘면 빚으로 산 주식이 많아졌다는 뜻이고, 급락 때 반대매매 물량이 됩니다. 금융투자협회 집계(한국투자증권 Open API).</p></div>`;
 }
 document.addEventListener("click", e => {
