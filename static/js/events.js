@@ -30,7 +30,16 @@ function load(){
 }
 function shown(){ return st.ev.filter(e => (!st.kind || e.k === st.kind) && (!st.big || e.big)); }
 function weekOf(s){ const d = date(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); }
+function joined(e){   // 학회·전시회의 국내 참가 기업. 근거 기사와 함께 보여 준다
+  const year = +e.d.slice(0, 4), own = e.cos.filter(c => !e.kr.some(x => x[0] === c));
+  const rows = l => `<div class="ev-kr">${l.map(([c, , t, s, d, u, page]) => `<div>${page ? `<a class="chip" href="#/co/${encodeURIComponent(c)}">${esc(c)}</a>` : `<span class="ev-nolink">${esc(c)}</span>`}<small>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t)} · ${esc(s)} ${esc(d.slice(2).replace(/-/g, "."))}</small></div>`).join("")}</div>`;
+  const now = e.kr.filter(x => x[1]), was = e.kr.filter(x => !x[1]);
+  return (own.length ? `<h5>주최 기업</h5><div class="ev-cos">${own.map(n => `<span class="chip" data-c="${esc(n)}">${esc(n)}</span>`).join("")}</div>` : "")
+    + `<h5>${year}년 참가·발표 확인 ${now.length}곳</h5>${now.length ? rows(now) : `<p class="fm-hint ev-none">아직 참가를 알린 기사를 찾지 못했습니다.</p>`}`
+    + (was.length ? `<details class="ev-was"${now.length ? "" : " open"}><summary>${year - 1}년에 참가·발표한 기업 ${was.length}곳 <span class="fm-mut">${year}년 참가는 확인 전</span></summary>${rows(was)}</details>` : "");
+}
 function related(e){
+  if(e.kr) return joined(e);
   const D = st.D, N = D.nodes;
   if(e.k === "미국 실적" && e.cos[0]){   // 그 회사에 납품하는 국내 상장사(시총 순)
     const seen = new Map();
@@ -74,12 +83,12 @@ function draw(){
       html += `<div class="tr-card ev-week"><div class="ev-wh"><b>${n < 0 ? "진행 중" : n === 0 ? "이번 주" : n === 1 ? "다음 주" : n + "주 뒤"}</b><span>${md(w)} ~ ${md(iso(end))}</span></div>`; }
     if(e.d !== day){ if(day) html += "</div></div>"; day = e.d; const d = date(e.d);
       html += `<div class="ev-day"><div class="ev-date${e.d === t ? " now" : ""}"><b>${md(e.d)}</b><span>${WD[d.getDay()]} · ${when(e)}</span></div><div class="ev-items">`; }
-    html += `<button class="ev-item${e.i === st.sel ? " on" : ""}${e.big ? " big" : ""}" data-evi="${e.i}"><span class="ev-k k${KINDS.indexOf(e.k)}">${esc(e.k)}</span><b>${esc(e.t)}</b>${e.k === "국내 실적" ? `<small>${esc(e.cos.slice(0, 3).join(", "))}${e.cos.length > 3 ? " 외" : ""}</small>` : ""}${until(e) > e.d ? `<small>~ ${md(e.e)}</small>` : ""}</button>`;
+    html += `<button class="ev-item${e.i === st.sel ? " on" : ""}${e.big ? " big" : ""}" data-evi="${e.i}"><span class="ev-k k${KINDS.indexOf(e.k)}">${esc(e.k)}</span><b>${esc(e.t)}</b>${e.k === "국내 실적" ? `<small>${esc(e.cos.slice(0, 3).join(", "))}${e.cos.length > 3 ? " 외" : ""}</small>` : ""}${until(e) > e.d ? `<small>~ ${md(e.e)}</small>` : ""}${e.kr && e.kr.some(x => x[1]) ? `<small>국내 ${e.kr.filter(x => x[1]).length}곳 확인</small>` : ""}</button>`;
   });
   if(day) html += "</div></div>"; if(week) html += "</div>";
   if(!list.length) html += `<p class="fm-hint">조건에 맞는 일정이 없습니다.</p>`;
   html += `</div><div class="ev-side">${detail(st.ev[st.sel])}</div></div>
-    <p class="fm-hint">FOMC는 연준 일정표, 미국 지표는 FRED 발표 일정(아직 올라오지 않은 달은 빠져 있습니다), 미국 실적은 FMP 일정입니다. 기업 일정(유상증자 청약, 무상증자 권리락)은 예탁결제원 정보입니다. 국내 실적은 작년 같은 분기 잠정실적 공시일에서 52주 뒤로 잡은 예상이라 실제와 며칠 다를 수 있습니다. 반도체·바이오 학회와 전시회는 주최 측 공지나 언론에 나온 날짜이고 1년 앞까지 싣습니다. 해외 일정은 현지 날짜입니다. ${esc(st.built)} 수집.</p>`;
+    <p class="fm-hint">FOMC는 연준 일정표, 미국 지표는 FRED 발표 일정(아직 올라오지 않은 달은 빠져 있습니다), 미국 실적은 FMP 일정입니다. 기업 일정(유상증자 청약, 무상증자 권리락)은 예탁결제원 정보입니다. 국내 실적은 작년 같은 분기 잠정실적 공시일에서 52주 뒤로 잡은 예상이라 실제와 며칠 다를 수 있습니다. 반도체·바이오 학회와 전시회는 주최 측 공지나 언론에 나온 날짜이고 1년 앞까지 싣습니다. 국내 참가 기업은 기사로 확인된 곳만 넣어 빠진 회사가 있을 수 있습니다. 해외 일정은 현지 날짜입니다. ${esc(st.built)} 수집.</p>`;
   const y = window.scrollY; el.innerHTML = html; window.scrollTo(0, y);
 }
 document.addEventListener("click", e => {

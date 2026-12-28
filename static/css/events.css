@@ -45,3 +45,13 @@
 .cp-ev{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .cp-ev a{text-decoration:none}
 @media (max-width:900px){.ev-wrap{grid-template-columns:1fr}.ev-side{position:static}.ev-sc{grid-template-columns:1fr}.ev-day{grid-template-columns:62px minmax(0,1fr)}}
+.ev-kr{display:grid;gap:7px}
+.ev-kr>div{display:grid;grid-template-columns:minmax(96px,auto) minmax(0,1fr);gap:9px;align-items:center}
+.ev-kr .chip{text-decoration:none;justify-self:start;white-space:nowrap}
+.ev-kr small{color:var(--muted);font:500 12.5px/1.45 var(--sans)}
+.ev-kr small a{color:var(--text2)}
+.ev-nolink{font:600 13px var(--sans);color:var(--text2);padding-left:4px}
+.ev-none{margin:0}
+.ev-was{margin-top:16px}
+.ev-was summary{cursor:pointer;font:700 12.5px var(--sans);color:var(--muted);margin-bottom:8px}
+.ev-was summary .fm-mut{font-weight:500}
