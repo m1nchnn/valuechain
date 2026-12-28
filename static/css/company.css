@@ -87,3 +87,6 @@ a.chip{text-decoration:none}
 .cp-mult>div:first-of-type{padding-left:0;border-left:0}
 .cp-val{fill:var(--text);font:700 10.5px var(--sans);font-variant-numeric:tabular-nums}
 .cp-val.est{fill:var(--text2);font-weight:600}
+.cp-row2{display:flex;flex-wrap:wrap;gap:0 44px;margin-top:14px;border-top:1px solid var(--line2)}
+.cp-row2 .cp-mult{margin-top:0;border-top:0}
+.cp-row2 .cp-mult>em{margin-right:16px}

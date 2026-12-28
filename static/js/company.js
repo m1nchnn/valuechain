@@ -121,11 +121,15 @@ function draw(){
   const e1 = E && E.y[1] ? E.y[1] : null, yy = r => String(r[0]).slice(2) + "E", mul = (v, d) => v == null || !isFinite(v) || v <= 0 ? "—" : v.toFixed(d) + "배";
   const fwd = (i, d, l) => !(E && capT) ? "" : stat(l + " " + yy(e0), e0[i] > 0 ? mul(capT / e0[i], d) : "—", e1 && e1[i] > 0 ? `${yy(e1)} ${mul(capT / e1[i], d)}` : eName);
   const tpv = NV && E.tp && last ? [E.tp[0], E.tp[1], chg(E.tp[0], last)] : F && F.tpn ? [F.tp, F.tpn, F.tpu] : E && E.tp && last ? [E.tp[0], E.tp[1], chg(E.tp[0], last)] : null;
+  const est = i => e0 && e0[i] != null ? `${yy(e0)} ${eok(e0[i])}` : "최근 4분기";   // 실적 요약: 값은 최근 4분기 합계, 아래는 올해 추정
+  const ivv = ((t && st.dx[t]) || {}).iv, dpr = ivv && (ivv.val || []).find(r => r[0] === "DPS"), di = dpr ? dpr.reduce((a, v, i) => i > 1 && v != null && !/E/.test(ivv.y[i - 2]) ? i : a, -1) : -1;
+  const dps = di > 1 ? [ymq(ivv.y[di - 2].slice(0, 6)), dpr[di]] : null, dy = dps && last ? dps[1] / last * 100 : null;   // 배당수익률 = 마지막 결산 주당배당금 ÷ 지금 주가
   const stat = (l, val, sub) => `<div><span>${l}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
   let html = `<div class="tr-card cp-head">${head}
     <div class="cp-px"><div class="cp-big"><b>${s ? won(last) : "—"}<small>원</small></b>${s ? `<span class="cp-chg" style="color:${col(ret(1))};background:color-mix(in srgb,${col(ret(1))} 10%,transparent)">${pct(ret(1), 2)}</span><small>${day(P.date).slice(5).replace("-", ".")} 종가</small>` : ""}</div>
-      <div class="cp-stats">${stat("시가총액", capE ? eok(Math.round(capE)) : "—", capP ? "우선주 포함 " + eok(Math.round(capT)) : "")}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${tpv ? stat("목표주가", won(tpv[0]), `${tpv[1] ? tpv[1] + "곳 · " : ""}${cp(tpv[2])}`) : ""}</div></div>
-    <div class="cp-stats cp-mult"><em>밸류에이션</em>${stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기")}${perE ? stat("PER " + yy(e0), perE.toFixed(1) + "배", e1 && e1[4] > 0 ? `${yy(e1)} ${mul(last / e1[4], 1)}` : eName) : ""}${stat("PBR", pbr ? pbr.toFixed(2) + "배" : "—", eq != null ? ymq(c.bs[0]) + " 자본" : "")}${fwd(1, 2, "PSR")}${fwd(2, 1, "POR")}</div>
+      <div class="cp-stats">${stat("시가총액", capE ? eok(Math.round(capE)) : "—", capP ? "우선주 포함 " + eok(Math.round(capT)) : "")}${tpv ? stat("목표주가", won(tpv[0]), `${tpv[1] ? tpv[1] + "곳 · " : ""}${cp(tpv[2])}`) : ""}</div></div>
+    <div class="cp-row2"><div class="cp-stats cp-mult"><em>실적 요약</em>${stat("매출", rev != null ? eok(rev) : "—", est(1))}${stat("영업이익", op != null ? eok(op) : "—", est(2))}${stat("순이익", ni != null ? eok(ni) : "—", est(3))}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${stat("배당수익률", dy != null ? dy.toFixed(1) + "%" : "—", dps ? `${dps[0]} 주당 ${won(dps[1])}원` : "")}</div>
+    <div class="cp-stats cp-mult"><em>밸류에이션</em>${stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기")}${perE ? stat("PER " + yy(e0), perE.toFixed(1) + "배", e1 && e1[4] > 0 ? `${yy(e1)} ${mul(last / e1[4], 1)}` : eName) : ""}${stat("PBR", pbr ? pbr.toFixed(2) + "배" : "—", eq != null ? ymq(c.bs[0]) + " 자본" : "")}${fwd(1, 2, "PSR")}${fwd(2, 1, "POR")}</div></div>
     <div class="cp-rets"><span>수익률</span>${[[5, "5일"], [20, "20일"], [60, "60일"], [120, "120일"]].map(([k, l]) => `<i>${l} ${cp(ret(k))}</i>`).join("")}<i>${s ? s.length - 1 - first : 0}일 ${cp(ret1y)}</i></div></div>
   <div class="cp-nav">${SECS.map(([k, l]) => `<button class="${st.sec === k ? "on" : ""}" data-cps="${k}">${l}</button>`).join("")}</div>`;
   // 칸 만들기
