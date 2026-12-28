@@ -1,0 +1,10 @@
+/* 해외 종목 페이지. 원본: 볼트 _system/tools/valuechain_global.css. 나머지 모양은 company.css·trade.css를 같이 쓴다 */
+.gl-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}
+.gl-h{margin:0 0 8px;font:700 13.5px var(--sans);color:var(--text2)}.gl-h b{color:var(--text);margin-left:4px}
+.gl-list{list-style:none;margin:0;padding:0}
+.gl-list li{display:flex;gap:10px;align-items:baseline;padding:7px 0;border-top:1px solid var(--line2)}
+.gl-list li:first-child{border-top:0}
+.gl-list li .lnk{font-weight:700;white-space:nowrap}
+.gl-list li span{color:var(--text2);font:500 13px/1.5 var(--sans);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gl-t th small,.gl-t td small{font-weight:600}
+@media (max-width:700px){.gl-two{grid-template-columns:1fr}}

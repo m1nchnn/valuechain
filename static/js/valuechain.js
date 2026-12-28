@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612281818").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
+fetch("data/valuechain.json?v=202612281836").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
 .then(D => fetch("data/caps.json?d=" + new Date().toISOString().slice(0, 13)).then(r => r.ok ? r.json() : null).catch(() => null).then(C => { if(C && C.m) for(const n in C.m) if(D.nodes[n]) D.nodes[n].mcap = C.m[n]; if(C) D.capDate = C.date; return D; }))
 .then(D => {
 const $ = s => document.querySelector(s);
@@ -16,7 +16,7 @@ const GROUPS = [
     ["cal","일정","앞으로의 매크로·실적·수출·학회 일정과 일정마다 왜 중요한지, 상승·하락 시나리오, 관련 종목을 봅니다."],
     ["macro","거시·심리","미 국채 수익률 곡선과 금리·환율·변동성·유가가 지난 5년 중 어디쯤인지 봅니다."],
     ["trade","수출 모니터","관세청 통관 통계로 품목별 월간 수출액과 단가, 나가는 나라를 보고 관련 종목으로 넘어갑니다."]]],
-  ["stock","종목",[["co","종목 페이지","회사 하나의 주가·실적·증권사 추정·공급망·수출 품목·최근 공시를 한 화면에서 봅니다. 위 검색창에 회사 이름을 넣으면 바뀝니다."]]],
+  ["stock","종목",[["co","종목 페이지","회사 하나의 주가·실적·증권사 추정·공급망·수출 품목·최근 공시를 한 화면에서 봅니다. 엔비디아·TSMC 같은 미국 상장사도 주가·실적·사업부 매출과 국내 공급망을 볼 수 있습니다. 위 검색창에 회사 이름을 넣으면 바뀝니다."]]],
   ["find","발굴",[["lead","고객사 선행","고객사가 먼저 강해졌는데 아직 뒤처져 있는 공급사를 찾습니다."],
     ["odd","특이 종목","신고가·급등·거래대금 급증 종목과 그 종목이 누구에게 납품하는지 봅니다."],
     ["node","수주 흐름","최근 수주·뉴스가 어느 고객사에 몰렸고, 그 뒤 공급사 주가가 어떻게 움직였는지 봅니다."]]],
@@ -217,7 +217,7 @@ function viewSPLC(){
   const hid = D.rows.filter(r => r.c===c || r.s===c).length - sup.length - cus.length;
   return `<div class="splc">${hid ? `<div class="warn">산업·공정 필터 때문에 관계 ${hid}건이 가려져 있습니다. <button class="lnk" data-clearf="1">필터 풀기</button></div>` : ""}
     <section class="center">
-      <div class="chead"><div><div class="nm">${esc(c)}${v.ticker && window.Company ? ` <a class="chip" href="#/co/${encodeURIComponent(c)}">종목 페이지 →</a>` : ""}</div>
+      <div class="chead"><div><div class="nm">${esc(c)}${(v.ticker || v.fsym) && window.Company ? ` <a class="chip" href="#/co/${encodeURIComponent(c)}">종목 페이지 →</a>` : ""}</div>
         <div class="cd">${v.ticker?esc(v.ticker)+(v.market?" · "+esc(v.market):""):"비상장·해외"}</div>${v.sector?`<div class="sect">${esc(v.sector)}</div>`:""}${about(c, v)}</div>
         <div class="tiles">${tile(n(sup), "공급사", w(sup))}${tile(n(cus.filter(r => !sideOf(r))), "고객사", w(cus))}${v.mcap ? tile(cap(v.mcap), "시가총액") : ""}</div></div>
       <div class="sums">${mini("매출 비중이 큰 고객", share(cus), "c")}${mini("이 회사에 많이 기대는 공급사", share(sup), "s")}${dist("공급사 공정 분포", sup) || dist("고객사 분포", cus)}</div>
@@ -562,7 +562,8 @@ function render(){
   }
   if(st.tab === "co"){  // 종목 페이지: static/js/company.js가 그린다(공개판에만)
     $("#main").innerHTML = `<div id="company"></div>`;
-    if(window.Company) Company.mount($("#company"), D, st.center); else $("#company").textContent = "종목 페이지는 공개판(사이트)에서만 볼 수 있습니다.";
+    if(window.Global && (D.nodes[st.center] || {}).fsym) Global.mount($("#company"), D, st.center);  // 해외 상장사: static/js/global.js
+    else if(window.Company) Company.mount($("#company"), D, st.center); else $("#company").textContent = "종목 페이지는 공개판(사이트)에서만 볼 수 있습니다.";
     return;
   }
   if(st.tab === "prod"){  // 제품 체인: static/js/prod.js가 그린다(공개판에만)
