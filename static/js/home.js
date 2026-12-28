@@ -29,7 +29,7 @@ const wait = `<p class="hm-wait">불러오는 중…</p>`;
 function flowCard(){
   const f = st.flow, t = f && f.themes ? f.themes.slice().sort((a, b) => b.y - a.y) : null;
   const row = x => `<a class="hm-row" href="#/flow"><b>${esc(x.id)}</b><span class="hm-sub">${x.n}종목</span><span class="hm-num ${cls(x.r20)}">${sg(x.r20)}%</span></a>`;
-  return card("돈이 붙는 테마", f ? `${esc(f.date)} 종가 · 20일 수익률` : "", t ? `<div class="hm-list">${t.slice(0, 5).map(row).join("")}</div><p class="hm-cap">돈이 빠지는 테마</p><div class="hm-list">${t.slice(-3).reverse().map(row).join("")}</div>` : wait,
+  return card("돈이 더 붙는 테마", f ? `${esc(f.date)} 종가 · 20일 수익률` : "", t ? `<div class="hm-list">${t.slice(0, 5).map(row).join("")}</div><p class="hm-cap">돈이 덜 붙는 테마</p><div class="hm-list">${t.slice(-3).reverse().map(row).join("")}</div>` : wait,
     "#/flow", "수급 지도에서 테마 53개 보기");
 }
 function issueCard(){
@@ -61,7 +61,7 @@ function draw(){
   <div class="hm-three">
     <a class="hm-step" href="#/splc/${encodeURIComponent(first)}"><i>1</i><b>기업의 공급사와 고객사</b><p>회사를 검색하면 누구에게서 사 오고 누구에게 파는지, 근거가 된 공시·기사와 함께 나옵니다. 주가·실적·증권사 추정은 종목 페이지에 있습니다.</p><span>${esc(first)} 공급망 보기 →</span></a>
     <a class="hm-step" href="#/prod"><i>2</i><b>제품이 만들어지는 순서</b><p>${prods.length ? esc(prods.map(([, v]) => v.name).join(" · ")) : "제품"} 같은 제품을 공정 순서대로 놓고, 단계마다 어떤 품목을 누가 납품하는지 봅니다.</p><span>제품 체인 보기 →</span></a>
-    <a class="hm-step" href="#/flow"><i>3</i><b>돈이 붙는 테마</b><p>테마 53개를 시장 대비 강도와 거래대금으로 한 장에 놓았습니다. 오르면서 거래가 붙는 테마와 빠지는 테마가 갈립니다.</p><span>수급 지도 보기 →</span></a>
+    <a class="hm-step" href="#/flow"><i>3</i><b>돈이 더 붙는 테마</b><p>테마 53개를 시장 대비 강도와 거래대금으로 한 장에 놓았습니다. 오르면서 거래가 시장보다 더 붙는 테마와 덜 붙는 테마가 갈립니다.</p><span>수급 지도 보기 →</span></a>
   </div>
   <h2 class="hm-h">지금 시장</h2>
   <div class="hm-now">${flowCard()}${issueCard()}${eventCard()}</div>

@@ -6,12 +6,12 @@
 "use strict";
 const W = 860, H = 500, PL = 46, PR = 18, PT = 22, PB = 34;
 const QUAD = {
-  strong_in:  ["강하고 수급 붙음", "var(--green)"],
-  weak_in:    ["약한데 수급 붙음", "var(--cyan)"],
-  strong_out: ["강한데 수급 빠짐", "var(--orange)"],
-  weak_out:   ["약하고 수급 빠짐", "var(--muted)"],
+  strong_in:  ["강하고 수급 더 붙음", "var(--green)"],
+  weak_in:    ["약한데 수급 더 붙음", "var(--cyan)"],
+  strong_out: ["강한데 수급 덜 붙음", "var(--orange)"],
+  weak_out:   ["약하고 수급 덜 붙음", "var(--muted)"],
 };
-const QDESC = {strong_in:"주도: 오르면서 돈이 붙는 묶음", weak_in:"바닥 신호: 덜 올랐는데 돈이 붙음", strong_out:"과열 주의: 올랐는데 돈이 빠짐", weak_out:"소외: 약하고 돈도 빠짐"};
+const QDESC = {strong_in:"주도: 시장보다 강하고 돈도 더 붙음", weak_in:"바닥 신호: 시장보다 약한데 돈은 더 붙음", strong_out:"과열 주의: 시장보다 강한데 돈은 덜 붙음", weak_out:"소외: 시장보다 약하고 돈도 덜 붙음"};
 const SIG = {"신고가":"var(--red)", "급등":"var(--red)", "신저가":"var(--blue)", "급락":"var(--blue)"};
 const VER = ((document.currentScript || {}).src || "").split("?v=")[1] || "";  // 옛 데이터 파일을 쓰지 않게 주소에 붙인다
 const st = {data:null, err:"", sel:null, day:null, timer:null, sort:"x", help:false, semi:"all", el:null, D:null, view:"map", lead:null, odd:"all"};
@@ -84,8 +84,8 @@ function chart(){
      + `<text x="${PL+6}" y="${PT+15}" class="fm-q" style="fill:${QUAD.weak_in[1]}">${QUAD.weak_in[0]}</text>`
      + `<text x="${W-PR-6}" y="${H-PB-8}" text-anchor="end" class="fm-q" style="fill:${QUAD.strong_out[1]}">${QUAD.strong_out[0]}</text>`
      + `<text x="${PL+6}" y="${H-PB-8}" class="fm-q" style="fill:${QUAD.weak_out[1]}">${QUAD.weak_out[0]}</text>`;
-  g += `<text x="${(PL+W-PR)/2}" y="${H-4}" text-anchor="middle" class="fm-axl">60거래일 코스피 대비 강도(%p) →</text>`
-     + `<text transform="translate(11 ${(PT+H-PB)/2}) rotate(-90)" text-anchor="middle" class="fm-axl">20거래일 수급 →</text>`;
+  g += `<text x="${(PL+W-PR)/2}" y="${H-4}" text-anchor="middle" class="fm-axl">60거래일 강도(%p, 삼성전자·SK하이닉스 뺀 코스피 대비) →</text>`
+     + `<text transform="translate(11 ${(PT+H-PB)/2}) rotate(-90)" text-anchor="middle" class="fm-axl">20거래일 수급(시장 평균 대비) →</text>`;
   const list = themes().slice().sort((a, b) => b.size - a.size);  // 큰 원을 먼저 그려 작은 원이 가려지지 않게
   let marks = "", labels = "";
   const boxes = [[W - PR - 120, PT, 120, 20], [PL, PT, 120, 20], [W - PR - 120, H - PB - 22, 120, 22], [PL, H - PB - 22, 120, 22]];  // 사분면 이름 자리
@@ -111,7 +111,7 @@ function chart(){
 function table(){
   const key = st.sort, rows = themes().slice().sort((a, b) => key === "id" ? a.id.localeCompare(b.id, "ko") : b[key] - a[key]);
   const th = (k, l, t) => `<th class="num sortable" data-fms="${k}" title="${t}">${l}${st.sort === k ? " ↓" : ""}</th>`;
-  return `<table class="fm-t"><thead><tr><th>묶음</th><th>위치</th>${th("x","강도","60거래일 코스피 대비 수익률 차이(%p)")}${th("y","수급","20거래일 오른 날·내린 날 거래대금 차이를 1년 평균 거래대금으로 나눈 값")}${th("size","거래대금","최근 5거래일 평균 ÷ 1년 평균")}${th("breadth","20일선 위","20일 이동평균 위에 있는 종목 비율")}${th("r5","5일","묶음 5거래일 수익률")}${th("r20","20일","묶음 20거래일 수익률")}<th class="num">종목</th></tr></thead><tbody>`
+  return `<table class="fm-t"><thead><tr><th>묶음</th><th>위치</th>${th("x","강도","60거래일 수익률 − 삼성전자·SK하이닉스를 뺀 코스피 수익률(%p)")}${th("y","수급","20거래일 오른 날·내린 날 거래대금 차이를 1년 평균 거래대금으로 나눈 뒤 시장 전체 값을 뺀 것")}${th("size","거래대금","최근 5거래일 평균 ÷ 1년 평균")}${th("breadth","20일선 위","20일 이동평균 위에 있는 종목 비율")}${th("r5","5일","묶음 5거래일 수익률")}${th("r20","20일","묶음 20거래일 수익률")}<th class="num">종목</th></tr></thead><tbody>`
     + rows.map(t => `<tr class="fm-row${st.sel === t.id ? " on" : ""}" data-fm="${esc(t.id)}"><td><b>${esc(t.id)}</b>${t.sig ? ` <span class="fm-sig" style="color:${SIG[t.sig]};border-color:${SIG[t.sig]}">${t.sig}</span>` : ""}</td>`
       + `<td><span class="fm-qp" style="color:${QUAD[t.quad][1]}">${QUAD[t.quad][0]}</span></td><td class="num">${sg(t.x)}</td><td class="num">${sg(t.y)}</td><td class="num">${t.size.toFixed(2)}배</td><td class="num">${t.breadth}%</td>`
       + `<td class="num ${cls(t.r5)}">${sg(t.r5)}%</td><td class="num ${cls(t.r20)}">${sg(t.r20)}%</td><td class="num">${t.n}</td></tr>`).join("") + `</tbody></table>`;
@@ -124,7 +124,7 @@ function detail(){
   return `<div class="fm-dh"><b>${esc(t.id)}</b><span class="fm-qd" style="background:${QUAD[t.quad][1]}"></span>${QUAD[t.quad][0]}`
     + `<span class="fm-meta">종목 ${t.n}개 · 하루 거래대금 ${won(t.tv)} · 20일선 위 ${t.breadth}% · ${move}</span>`
     + `<button class="chip" data-fmplay="1">${st.timer ? "■ 멈춤" : "▶ 20일 궤적 재생"}</button><button class="chip" data-fm="">닫기</button></div>`
-    + `<table class="fm-t cards"><thead><tr><th>종목</th><th class="num">시총</th><th class="num">1일</th><th class="num">5일</th><th class="num">20일</th><th class="num">60일</th><th class="num" title="60거래일 코스피 대비 수익률 차이(%p)">강도</th><th class="num" title="최근 5거래일 평균 ÷ 1년 평균">거래대금</th><th>20일선</th></tr></thead><tbody>`
+    + `<table class="fm-t cards"><thead><tr><th>종목</th><th class="num">시총</th><th class="num">1일</th><th class="num">5일</th><th class="num">20일</th><th class="num">60일</th><th class="num" title="60거래일 수익률 − 삼성전자·SK하이닉스를 뺀 코스피 수익률(%p)">강도</th><th class="num" title="최근 5거래일 평균 ÷ 1년 평균">거래대금</th><th>20일선</th></tr></thead><tbody>`
     + t.stocks.map(s => `<tr><td><span class="fm-co" data-c="${esc(s.n)}" title="공급망 보기">${esc(s.n)}</span> <span class="fm-code">${s.c}</span></td><td class="num" data-l="시총">${won(s.m)}</td>`
       + ["r1","r5","r20","r60"].map((k, i) => `<td class="num ${cls(s[k])}" data-l="${["1일","5일","20일","60일"][i]}">${sg(s[k])}%</td>`).join("")
       + `<td class="num" data-l="강도">${sg(s.rs)}</td><td class="num" data-l="거래대금">${s.v == null ? "—" : s.v.toFixed(2) + "배"}</td><td data-l="20일선">${s.up ? "위" : '<span class="fm-mut">아래</span>'}</td></tr>`).join("")
@@ -152,12 +152,12 @@ function leadView(){
   const L = leads();
   const sub = o => { const xv = x => x.r.xb === "매출 비중" ? x.r.xv || 0 : 0;
     const rows = o.sup.slice().sort((a, b) => b.on - a.on || xv(b) - xv(a) || b.gap - a.gap);
-    return `<tr class="fm-subrow"><td colspan="9"><table class="fm-t fm-sub"><thead><tr><th>공급사</th><th>품목</th><th>노출</th><th class="num" title="60거래일 코스피 대비(%p)">강도</th><th class="num" title="고객사 강도 − 공급사 강도">격차</th><th class="num">수급</th><th class="num">5일</th><th class="num">20일</th><th class="num">거래대금</th><th>상태</th></tr></thead><tbody>`
+    return `<tr class="fm-subrow"><td colspan="9"><table class="fm-t fm-sub"><thead><tr><th>공급사</th><th>품목</th><th>노출</th><th class="num" title="60거래일 수익률 − 삼성전자·SK하이닉스를 뺀 코스피 수익률(%p)">강도</th><th class="num" title="고객사 강도 − 공급사 강도">격차</th><th class="num">수급</th><th class="num">5일</th><th class="num">20일</th><th class="num">거래대금</th><th>상태</th></tr></thead><tbody>`
       + rows.map(x => `<tr><td>${coL(x.r.s)}${sigB(x.s.sig)}${x.r.stage ? ` <span class="fm-mut">${esc(x.r.stage)}</span>` : ""}</td><td class="fm-item">${esc(x.r.noitem ? "품목 미확인" : x.r.item)}</td><td class="fm-mut">${esc(x.r.xt || "")}</td>`
         + `<td class="num">${sg(x.s.rs)}</td><td class="num">${x.gap.toFixed(1)}</td><td class="num">${sg(x.s.f)}</td>${pct(x.s.r5)}${pct(x.s.r20)}<td class="num">${x.s.v == null ? "—" : x.s.v.toFixed(2) + "배"}</td>`
-        + `<td>${x.on ? `<span style="color:var(--cyan)">수급 붙는 중</span>` : '<span class="fm-mut">아직 조용</span>'}</td></tr>`).join("") + `</tbody></table></td></tr>`; };
-  return `<p class="fm-hint">고객사가 먼저 강해졌는데(60거래일 강도 +${LEAD.rs}%p 이상, 수급 0 초과) 그 회사에 납품하는 상장 공급사는 강도가 ${LEAD.gap}%p 넘게 뒤처진 관계입니다. 고객사 줄을 누르면 공급사가 나옵니다(시총 큰 고객사부터). 기준값은 임의로 잡았고, 뒤처진 데는 이유가 있을 수 있어 후보 목록으로만 씁니다.</p>`
-    + (L.length ? `<table class="fm-t"><thead><tr><th>고객사</th><th class="num">시총</th><th class="num" title="60거래일 코스피 대비(%p)">강도</th><th class="num">수급</th><th class="num">5일</th><th class="num">20일</th><th class="num">60일</th><th class="num" title="뒤처진 공급사 / 관계표의 상장 공급사">뒤처진 공급사</th><th class="num" title="뒤처진 공급사 중 수급이 0보다 큰 곳">수급 붙는 곳</th></tr></thead><tbody>`
+        + `<td>${x.on ? `<span style="color:var(--cyan)">수급 더 붙는 중</span>` : '<span class="fm-mut">아직 조용</span>'}</td></tr>`).join("") + `</tbody></table></td></tr>`; };
+  return `<p class="fm-hint">고객사가 먼저 강해졌는데(60거래일 강도 +${LEAD.rs}%p 이상, 수급이 시장 평균보다 더 붙음) 그 회사에 납품하는 상장 공급사는 강도가 ${LEAD.gap}%p 넘게 뒤처진 관계입니다. 고객사 줄을 누르면 공급사가 나옵니다(시총 큰 고객사부터). 기준값은 임의로 잡았고, 뒤처진 데는 이유가 있을 수 있어 후보 목록으로만 씁니다.</p>`
+    + (L.length ? `<table class="fm-t"><thead><tr><th>고객사</th><th class="num">시총</th><th class="num" title="60거래일 수익률 − 삼성전자·SK하이닉스를 뺀 코스피 수익률(%p)">강도</th><th class="num">수급</th><th class="num">5일</th><th class="num">20일</th><th class="num">60일</th><th class="num" title="뒤처진 공급사 / 관계표의 상장 공급사">뒤처진 공급사</th><th class="num" title="뒤처진 공급사 중 수급이 시장 평균보다 더 붙은 곳">수급 더 붙는 곳</th></tr></thead><tbody>`
       + L.map(o => `<tr class="fm-row${st.lead === o.n ? " on" : ""}" data-fml="${esc(o.n)}"><td><b>${esc(o.n)}</b>${sigB(o.c.sig)}</td><td class="num">${won(o.c.m)}</td><td class="num">${sg(o.c.rs)}</td><td class="num">${sg(o.c.f)}</td>${pct(o.c.r5)}${pct(o.c.r20)}${pct(o.c.r60)}`
         + `<td class="num">${o.sup.length} / ${o.all.size}</td><td class="num">${o.sup.filter(x => x.on).length}</td></tr>` + (st.lead === o.n ? sub(o) : "")).join("") + `</tbody></table>`
       : `<p class="fm-hint">지금 기준에 맞는 관계가 없습니다.</p>`);
@@ -175,7 +175,7 @@ function oddView(){
   rows = rows.filter(([, s]) => st.odd === "all" || (st.odd === "vol" ? (s.v || 0) >= VOL : kind(s) === st.odd)).sort((a, b) => (b[1].v || 0) - (a[1].v || 0));
   return `<div class="fm-head">` + [["all","전체"],["hi","신고가·급등"],["vol",`거래대금 ${VOL}배 이상`],["lo","신저가·급락"]].map(([k, l]) => `<button class="chip${st.odd === k ? " on" : ""}" data-fmo="${k}">${l} ${cnt[k]}</button>`).join("") + `</div>`
     + `<p class="fm-hint">관계표에 있는 상장사 중 5거래일 안에 1년 신고가·신저가를 찍었거나, 5거래일 수익률이 코스피보다 15%p 이상 벌어졌거나, 최근 5거래일 거래대금이 1년 평균의 ${VOL}배 이상인 종목입니다. 거래대금 배수가 큰 순서입니다.</p>`
-    + `<table class="fm-t"><thead><tr><th>종목</th><th class="num">시총</th><th class="num">5일</th><th class="num">20일</th><th class="num" title="60거래일 코스피 대비(%p)">강도</th><th class="num">수급</th><th class="num" title="최근 5거래일 평균 ÷ 1년 평균">거래대금</th><th>주요 고객사(시총순)</th></tr></thead><tbody>`
+    + `<table class="fm-t"><thead><tr><th>종목</th><th class="num">시총</th><th class="num">5일</th><th class="num">20일</th><th class="num" title="60거래일 수익률 − 삼성전자·SK하이닉스를 뺀 코스피 수익률(%p)">강도</th><th class="num">수급</th><th class="num" title="최근 5거래일 평균 ÷ 1년 평균">거래대금</th><th>주요 고객사(시총순)</th></tr></thead><tbody>`
     + rows.map(([n, s]) => { const cs = [...(cust[n] || [])].sort((a, b) => mcap(b) - mcap(a));
         return `<tr><td>${coL(n)}${sigB(s.sig)}</td><td class="num">${won(s.m)}</td>${pct(s.r5)}${pct(s.r20)}<td class="num">${sg(s.rs)}</td><td class="num">${sg(s.f)}</td><td class="num">${s.v == null ? "—" : s.v.toFixed(2) + "배"}</td>`
           + `<td class="fm-item">${cs.slice(0, 3).map(coL).join(" · ")}${cs.length > 3 ? ` <span class="fm-mut">외 ${cs.length - 3}</span>` : ""}</td></tr>`; }).join("") + `</tbody></table>`;
@@ -189,22 +189,22 @@ function draw(){
   for(const t of themes()) cnt[t.quad] = (cnt[t.quad] || 0) + 1;
   const views = "";  // 화면 전환은 사이트 메뉴가 한다(홈 = 지도, 발굴 = 고객사 선행·특이 종목)
   if(st.view !== "map" && d.stocks && st.D){
-    el.innerHTML = `<div class="fm-head"><span class="fm-ttl">${st.view === "lead" ? "고객사 선행" : "특이 종목"}</span>${views}<span class="fm-meta">${d.date} 종가 기준 · 관계표 상장사 ${Object.keys(d.stocks).length}개 · 코스피 60일 ${sg(d.kospi.r60)}% · 20일 ${sg(d.kospi.r20)}%</span></div>`
+    el.innerHTML = `<div class="fm-head"><span class="fm-ttl">${st.view === "lead" ? "고객사 선행" : "특이 종목"}</span>${views}<span class="fm-meta">${d.date} 종가 기준 · 관계표 상장사 ${Object.keys(d.stocks).length}개 · 코스피 60일 ${sg(d.kospi.r60)}% (삼성전자·SK하이닉스 빼면 ${sg(d.base.r60)}%) · 20일 ${sg(d.kospi.r20)}%</span></div>`
       + (st.view === "lead" ? leadView() : oddView());
     return;
   }
   el.innerHTML = `<div class="fm-head"><span class="fm-ttl">수급 지도</span>${views}`
-    + `<span class="fm-meta">${d.date} 종가 기준 · 묶음 ${themes().length}개 · 코스피 60일 ${sg(d.kospi.r60)}% · 20일 ${sg(d.kospi.r20)}%</span>`
+    + `<span class="fm-meta">${d.date} 종가 기준 · 묶음 ${themes().length}개 · 코스피 60일 ${sg(d.kospi.r60)}% (삼성전자·SK하이닉스 빼면 ${sg(d.base.r60)}%) · 20일 ${sg(d.kospi.r20)}%</span>`
     + [["all","전체"], ...[...new Set(d.themes.map(t => t.grp))].map(g => [g, g])].map(([k, l]) => `<button class="chip${st.semi === k ? " on" : ""}" data-fmf="${k}">${l}</button>`).join("")
     + `<button class="chip${st.help ? " on" : ""}" data-fmhelp="1">? 읽는 법</button>`
     + (di < d.dates.length - 1 ? `<span class="fm-day">${d.dates[di]}</span>` : "") + `</div>`
     + (st.help ? `<div class="fm-help"><b>묶음</b> 밸류체인 관계표에서 그 산업·공정에 납품하는 상장사를 모은 것입니다(한 회사가 여러 묶음에 들어갈 수 있음). 수익률은 시가총액 가중이고 한 종목 비중은 15%까지만 잡습니다.<br>`
-      + `<b>가로</b> 최근 60거래일 수익률이 코스피보다 얼마나 높은가(%p). 오른쪽일수록 주도, 왼쪽일수록 소외.<br>`
-      + `<b>세로</b> 최근 20거래일 동안 오른 날 거래대금에서 내린 날 거래대금을 뺀 값을 1년 평균 거래대금으로 나눈 것. 위쪽일수록 오르는 날에 돈이 붙습니다. 외국인·기관 순매수는 아닙니다.<br>`
+      + `<b>가로</b> 최근 60거래일 수익률이 삼성전자·SK하이닉스를 뺀 코스피(지금 ${sg(d.base.r60)}%)보다 얼마나 높은가(%p). 두 종목이 코스피 시총의 절반 가까이를 차지해, 지수를 그대로 쓰면 두 종목이 움직이는 대로 모든 테마가 한쪽에 몰립니다. 오른쪽이라도 주가가 오른 것은 아닐 수 있습니다.<br>`
+      + `<b>세로</b> 최근 20거래일 동안 오른 날 거래대금에서 내린 날 거래대금을 뺀 값을 1년 평균 거래대금으로 나누고, 전 종목을 합쳐 같은 식으로 낸 시장 값(지금 ${sg(d.base.flow)})을 뺀 것. 0보다 위면 시장 평균보다 돈이 더 붙었고, 아래면 덜 붙었습니다. 아래쪽이 돈이 빠져나갔다는 뜻은 아닙니다. 외국인·기관 순매수는 아닙니다.<br>`
       + `<b>원 크기</b> 최근 5거래일 거래대금 ÷ 1년 평균. <b>꼬리</b> 최근 3거래일 이동. <b>테두리</b> 5거래일 안에 1년 신고가·신저가, 또는 코스피 대비 8%p 이상 급등·급락.</div>` : "")
     + `<div class="fm-stats">${Object.keys(QUAD).map(q => `<div class="fm-stat" style="--c:${QUAD[q][1]}"><b>${cnt[q] || 0}</b><span>${QUAD[q][0]}<small>${QDESC[q]}</small></span></div>`).join("")}</div>`
     + (() => { const r = themes().slice().sort((a, b) => b.y - a.y), f = t => `<b data-fm="${esc(t.id)}">${esc(t.id)}</b> <span class="${cls(t.y)}">${sg(t.y)}</span>`;
-        return `<div class="fm-race"><span>20일 수급 BEST</span>${r.slice(0, 5).map(f).join(" · ")}<span>WORST</span>${r.slice(-5).reverse().map(f).join(" · ")}</div>`; })()
+        return `<div class="fm-race"><span>20일 수급(시장 대비) BEST</span>${r.slice(0, 5).map(f).join(" · ")}<span>WORST</span>${r.slice(-5).reverse().map(f).join(" · ")}</div>`; })()
     + chart() + `<div class="fm-detail">${detail()}</div>` + table();
 }
 
