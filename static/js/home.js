@@ -41,7 +41,7 @@ function issueCard(){
 function eventCard(){
   const d = st.ev, today = iso(new Date());
   const ev = d && d.events ? d.events.filter(e => e.d >= today).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : (b.big ? 1 : 0) - (a.big ? 1 : 0)).slice(0, 6) : null;
-  return card("다가오는 일정", "매크로 · 실적 · 수출", ev ? (ev.length ? `<div class="hm-list">${ev.map(e => `<a class="hm-row" href="#/cal"><span class="hm-date">${mdw(e.d)}</span><b${e.big ? "" : ` class="hm-thin"`}>${esc(e.t)}</b><span class="hm-sub hm-r">${esc(e.k)}</span></a>`).join("")}</div>` : `<p class="hm-wait">받아 둔 일정이 없습니다.</p>`) : wait,
+  return card("다가오는 일정", "매크로 · 실적 · 수출 · 학회", ev ? (ev.length ? `<div class="hm-list">${ev.map(e => `<a class="hm-row" href="#/cal"><span class="hm-date">${mdw(e.d)}</span><b${e.big ? "" : ` class="hm-thin"`}>${esc(e.t)}</b><span class="hm-sub hm-r">${esc(e.k)}</span></a>`).join("")}</div>` : `<p class="hm-wait">받아 둔 일정이 없습니다.</p>`) : wait,
     "#/cal", "일정에서 시나리오와 관련 종목 보기");
 }
 function draw(){

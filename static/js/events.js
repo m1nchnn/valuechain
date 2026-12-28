@@ -4,7 +4,7 @@
 (function(){
 "use strict";
 const VER = ((document.currentScript || {}).src || "").split("?v=")[1] || "";
-const KINDS = ["매크로", "미국 실적", "국내 실적", "수출", "수급", "뉴스", "기업 일정"];
+const KINDS = ["매크로", "미국 실적", "국내 실적", "수출", "수급", "뉴스", "기업 일정", "반도체 행사", "바이오 행사"];
 const st = {el:null, D:null, ev:null, err:"", kind:"", sel:null, big:false, built:""};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const WD = "일월화수목금토";
@@ -13,6 +13,8 @@ const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0
 const md = s => +s.slice(5, 7) + "." + s.slice(8, 10);
 const today = () => iso(new Date());
 const dday = s => { const n = Math.round((date(s) - date(today())) / 864e5); return n === 0 ? "오늘" : n > 0 ? "D-" + n : "지남"; };
+const until = e => e.e && e.e > e.d ? e.e : e.d;   // 여러 날 열리는 행사는 끝나는 날
+const when = e => e.d < today() && until(e) >= today() ? "진행 중" : dday(e.d);
 
 function load(){
   if(st.ev || st.err) return Promise.resolve();
@@ -21,7 +23,7 @@ function load(){
     if(!a && !b){ st.err = "일정 데이터를 불러오지 못했습니다."; return; }
     const t = today(), ev = (a ? a.events : []).slice();
     ((b && b.sched) || []).forEach(s => ev.push({d:s.date, t:s.title, k:"뉴스", cos:s.cos || [], big:false, why:s.why, bull:s.bull, bear:s.bear, note:s.theme, src:s.src, url:s.url, ai:true}));
-    st.ev = ev.filter(e => e.d >= t).sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : (y.big - x.big));
+    st.ev = ev.filter(e => until(e) >= t).sort((x, y) => x.d < y.d ? -1 : x.d > y.d ? 1 : (y.big - x.big));
     st.ev.forEach((e, i) => e.i = i);
     st.built = a ? a.built : "";
   });
@@ -49,7 +51,7 @@ function detail(e){
   const d = date(e.d);
   return `<div class="tr-card ev-detail"><div class="ev-dh"><span class="ev-k k${KINDS.indexOf(e.k)}">${esc(e.k)}</span>${e.big ? `<span class="ev-star">중요</span>` : ""}${e.note ? `<span class="ev-note">${esc(e.note)}</span>` : ""}</div>
     <h3 class="ev-title">${esc(e.t)}</h3>
-    <p class="ev-when"><b>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})</b> · ${dday(e.d)}</p>
+    <p class="ev-when"><b>${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일 (${WD[d.getDay()]})${until(e) > e.d ? ` ~ ${date(e.e).getMonth() + 1}월 ${date(e.e).getDate()}일 (${WD[date(e.e).getDay()]})` : ""}</b> · ${when(e)}</p>
     ${e.why ? `<h5>왜 중요한가</h5><p class="ev-p">${esc(e.why)}</p>` : ""}
     ${e.bull || e.bear ? `<div class="ev-sc">${e.bull ? `<div class="ev-bull"><b>상승 시나리오</b><p>${esc(e.bull)}</p></div>` : ""}${e.bear ? `<div class="ev-bear"><b>하락 시나리오</b><p>${esc(e.bear)}</p></div>` : ""}</div>` : ""}
     ${related(e)}
@@ -69,15 +71,15 @@ function draw(){
     const w = weekOf(e.d);
     if(w !== week){ if(day) html += "</div></div>"; if(week) html += "</div>"; week = w; day = "";
       const end = date(w); end.setDate(end.getDate() + 6); const n = Math.round((date(w) - date(w0)) / 6048e5);
-      html += `<div class="tr-card ev-week"><div class="ev-wh"><b>${n === 0 ? "이번 주" : n === 1 ? "다음 주" : n + "주 뒤"}</b><span>${md(w)} ~ ${md(iso(end))}</span></div>`; }
+      html += `<div class="tr-card ev-week"><div class="ev-wh"><b>${n < 0 ? "진행 중" : n === 0 ? "이번 주" : n === 1 ? "다음 주" : n + "주 뒤"}</b><span>${md(w)} ~ ${md(iso(end))}</span></div>`; }
     if(e.d !== day){ if(day) html += "</div></div>"; day = e.d; const d = date(e.d);
-      html += `<div class="ev-day"><div class="ev-date${e.d === t ? " now" : ""}"><b>${md(e.d)}</b><span>${WD[d.getDay()]} · ${dday(e.d)}</span></div><div class="ev-items">`; }
-    html += `<button class="ev-item${e.i === st.sel ? " on" : ""}${e.big ? " big" : ""}" data-evi="${e.i}"><span class="ev-k k${KINDS.indexOf(e.k)}">${esc(e.k)}</span><b>${esc(e.t)}</b>${e.k === "국내 실적" ? `<small>${esc(e.cos.slice(0, 3).join(", "))}${e.cos.length > 3 ? " 외" : ""}</small>` : ""}</button>`;
+      html += `<div class="ev-day"><div class="ev-date${e.d === t ? " now" : ""}"><b>${md(e.d)}</b><span>${WD[d.getDay()]} · ${when(e)}</span></div><div class="ev-items">`; }
+    html += `<button class="ev-item${e.i === st.sel ? " on" : ""}${e.big ? " big" : ""}" data-evi="${e.i}"><span class="ev-k k${KINDS.indexOf(e.k)}">${esc(e.k)}</span><b>${esc(e.t)}</b>${e.k === "국내 실적" ? `<small>${esc(e.cos.slice(0, 3).join(", "))}${e.cos.length > 3 ? " 외" : ""}</small>` : ""}${until(e) > e.d ? `<small>~ ${md(e.e)}</small>` : ""}</button>`;
   });
   if(day) html += "</div></div>"; if(week) html += "</div>";
   if(!list.length) html += `<p class="fm-hint">조건에 맞는 일정이 없습니다.</p>`;
   html += `</div><div class="ev-side">${detail(st.ev[st.sel])}</div></div>
-    <p class="fm-hint">FOMC는 연준 일정표, 미국 지표는 FRED 발표 일정(아직 올라오지 않은 달은 빠져 있습니다), 미국 실적은 FMP 일정입니다. 기업 일정(유상증자 청약, 무상증자 권리락)은 예탁결제원 정보입니다. 국내 실적은 작년 같은 분기 잠정실적 공시일에서 52주 뒤로 잡은 예상이라 실제와 며칠 다를 수 있습니다. 미국 일정은 현지 날짜입니다. ${esc(st.built)} 수집.</p>`;
+    <p class="fm-hint">FOMC는 연준 일정표, 미국 지표는 FRED 발표 일정(아직 올라오지 않은 달은 빠져 있습니다), 미국 실적은 FMP 일정입니다. 기업 일정(유상증자 청약, 무상증자 권리락)은 예탁결제원 정보입니다. 국내 실적은 작년 같은 분기 잠정실적 공시일에서 52주 뒤로 잡은 예상이라 실제와 며칠 다를 수 있습니다. 반도체·바이오 학회와 전시회는 주최 측 공지나 언론에 나온 날짜이고 1년 앞까지 싣습니다. 해외 일정은 현지 날짜입니다. ${esc(st.built)} 수집.</p>`;
   const y = window.scrollY; el.innerHTML = html; window.scrollTo(0, y);
 }
 document.addEventListener("click", e => {
