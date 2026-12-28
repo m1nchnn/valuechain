@@ -65,12 +65,16 @@ function companyCard(code){
   const d = st.data; if(!d || !d.s[code]) return "";
   const g = k => d.get(code, k), L = st.line && st.line.c[code], k = (l, v, sub) => `<div class="tr-k"><span>${l}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
   let chart = "";
-  if(L){ const W = 560, H = 190, PL = 46, PR = 12, PT = 12, PB = 22, all = L[0].concat(L[1], [0]), lo = Math.min(...all), hi = Math.max(...all), sp = (hi - lo) || 1, n = L[0].length;
+  if(L){ const W = 860, H = 300, PL = 58, PR = 16, PT = 14, PB = 28, all = L[0].concat(L[1], [0]), n = L[0].length;
+    const raw = (Math.max(...all) - Math.min(...all)) / 4 || .01, p10 = Math.pow(10, Math.floor(Math.log10(raw))), step = [1, 2, 2.5, 5, 10].map(m => m * p10).find(x => x >= raw);   // 눈금을 딱 떨어지는 값으로
+    const lo = Math.floor(Math.min(...all) / step - 1e-9) * step, hi = Math.ceil(Math.max(...all) / step + 1e-9) * step, sp = hi - lo, dec = step < .1 ? 2 : step < 1 ? 1 : 0;
     const X = i => PL + i / (n - 1) * (W - PL - PR), Y = v => PT + (hi - v) / sp * (H - PT - PB), path = a => a.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join("");
     let ax = `<line x1="${PL}" x2="${W - PR}" y1="${Y(0)}" y2="${Y(0)}" class="fm-axis"/>`;
-    [lo, 0, hi].forEach(v => ax += `<text x="${PL - 6}" y="${Y(v) + 3}" text-anchor="end" class="fm-tick">${v > 0 ? "+" : ""}${v.toFixed(2)}%</text>`);
-    [0, Math.floor(n / 2), n - 1].forEach(i => ax += `<text x="${X(i)}" y="${H - 6}" text-anchor="${i ? i === n - 1 ? "end" : "middle" : "start"}" class="fm-tick">${st.line.dates[i].slice(5).replace("-", ".")}</text>`);
-    chart = `<svg class="fm-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="누적 순매수">${ax}<path d="${path(L[0])}" class="fw-l fw-f"/><path d="${path(L[1])}" class="fw-l fw-o"/></svg>
+    for(let v = lo; v <= hi + step / 2; v += step){ const z = Math.abs(v) < step / 2; ax += `${z ? "" : `<line x1="${PL}" x2="${W - PR}" y1="${Y(v)}" y2="${Y(v)}" class="fm-grid"/>`}<text x="${PL - 8}" y="${Y(v) + 4}" text-anchor="end" class="fm-tick">${z ? "0" : (v > 0 ? "+" : "") + v.toFixed(dec)}%</text>`; }
+    const gap = Math.max(1, Math.round(n / 6));
+    for(let i = n - 1; i >= 0; i -= gap) ax += `<line x1="${X(i)}" x2="${X(i)}" y1="${H - PB}" y2="${H - PB + 4}" class="fm-grid"/><text x="${X(i)}" y="${H - 8}" text-anchor="${i === n - 1 ? "end" : "middle"}" class="fm-tick">${st.line.dates[i].slice(5).replace("-", ".")}</text>`;
+    const dot = (a, cls) => `<circle cx="${X(n - 1)}" cy="${Y(a[n - 1])}" r="3.5" class="fw-dot ${cls}"/>`;
+    chart = `<svg class="fm-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="누적 순매수">${ax}<path d="${path(L[0])}" class="fw-l fw-f"/><path d="${path(L[1])}" class="fw-l fw-o"/>${dot(L[0], "fw-f")}${dot(L[1], "fw-o")}</svg>
       <div class="mc-leg"><span><i class="fw-fi"></i>외국인</span><span><i class="fw-oi"></i>기관</span><span class="fm-mut">최근 ${n}거래일 누적 순매수 ÷ 시가총액</span></div>`; }
   return `<div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">외국인·기관 수급</h4><span class="fm-mut">${d.date} 확정 기준 · 순매수 ÷ 시가총액</span></div>
     <div class="tr-kpis">${k("외국인 5일", pct(g("f5")), days(g("fs")))}${k("외국인 20일", pct(g("f20")), "60일 " + pct(g("f60")))}${k("기관 5일", pct(g("o5")), days(g("os")))}${k("기관 20일", pct(g("o20")), "60일 " + pct(g("o60")))}

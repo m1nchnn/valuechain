@@ -35,13 +35,14 @@ function priceChart(s, dates, tall){
   return `<svg class="fm-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="주가"><path d="${d}L${X(e[0]).toFixed(1)} ${H - PB}L${X(pts[0][0]).toFixed(1)} ${H - PB}Z" style="fill:${c};opacity:.07"/><path d="${d}" style="fill:none;stroke:${c};stroke-width:1.8;stroke-linejoin:round"/><circle cx="${X(e[0])}" cy="${Y(e[1])}" r="3.5" style="fill:${c}"/>${g}</svg>`;
 }
 function barChart(rows, idx, title, sub){
-  const W = 420, H = 190, PL = 50, PR = 8, PT = 14, PB = 22, v = rows.map(r => r[idx]);
+  const W = 420, H = 200, PL = 50, PR = 8, PT = 24, PB = 22, v = rows.map(r => r[idx]);
   if(!v.some(x => x != null)) return "";
   const hi = Math.max(0, ...v.filter(x => x != null)), lo = Math.min(0, ...v.filter(x => x != null)), span = (hi - lo) || 1;
   const Y = x => PT + (hi - x) / span * (H - PT - PB), bw = (W - PL - PR) / rows.length;
   let g = `<line x1="${PL}" x2="${W - PR}" y1="${Y(0)}" y2="${Y(0)}" class="fm-axis"/><text x="${PL - 5}" y="${Y(hi) + 4}" text-anchor="end" class="fm-tick">${eok(hi)}</text>` + (lo < 0 ? `<text x="${PL - 5}" y="${Y(lo)}" text-anchor="end" class="fm-tick">${eok(lo)}</text>` : "");
   rows.forEach((r, i) => { const x = r[idx], cx = PL + i * bw;
-    if(x != null){ const y0 = Y(Math.max(x, 0)), h = Math.abs(Y(x) - Y(0)); g += `<rect x="${(cx + bw * .16).toFixed(1)}" y="${y0.toFixed(1)}" width="${(bw * .68).toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="2" class="cp-bar${x < 0 ? " neg" : ""}${r[4] === "E" ? " est" : i === rows.length - 1 ? " last" : ""}"><title>${ymq(r[0])}${r[4] === "E" ? "E" : ""}  ${eok(x)}원</title></rect>`; }
+    if(x != null){ const y0 = Y(Math.max(x, 0)), h = Math.abs(Y(x) - Y(0)); g += `<rect x="${(cx + bw * .16).toFixed(1)}" y="${y0.toFixed(1)}" width="${(bw * .68).toFixed(1)}" height="${Math.max(h, 1).toFixed(1)}" rx="2" class="cp-bar${x < 0 ? " neg" : ""}${r[4] === "E" ? " est" : i === rows.length - 1 ? " last" : ""}"><title>${ymq(r[0])}${r[4] === "E" ? "E" : ""}  ${eok(x)}원</title></rect>`;
+      g += `<text x="${cx + bw / 2}" y="${x < 0 ? (Y(x) + 12).toFixed(1) : (Y(x) - 5).toFixed(1)}" text-anchor="middle" class="cp-val${r[4] === "E" ? " est" : ""}"${rows.length > 8 ? ' style="font-size:9px"' : ""}>${eok(x)}</text>`; }   // 막대마다 값
     g += `<text x="${cx + bw / 2}" y="${H - 7}" text-anchor="middle" class="fm-tick">${ymq(r[0])}${r[4] === "E" ? "E" : ""}</text>`; });
   return `<div><h4 class="tr-h">${title} <span class="fm-mut">${sub}</span></h4><svg class="fm-svg cp-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${title}">${g}</svg></div>`;
 }
@@ -123,7 +124,8 @@ function draw(){
   const stat = (l, val, sub) => `<div><span>${l}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
   let html = `<div class="tr-card cp-head">${head}
     <div class="cp-px"><div class="cp-big"><b>${s ? won(last) : "—"}<small>원</small></b>${s ? `<span class="cp-chg" style="color:${col(ret(1))};background:color-mix(in srgb,${col(ret(1))} 10%,transparent)">${pct(ret(1), 2)}</span><small>${day(P.date).slice(5).replace("-", ".")} 종가</small>` : ""}</div>
-      <div class="cp-stats">${stat("시가총액", capE ? eok(Math.round(capE)) : "—", capP ? "우선주 포함 " + eok(Math.round(capT)) : "")}${stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기")}${perE ? stat("PER " + String(e0[0]).slice(2) + "E", perE.toFixed(1) + "배", eName) : ""}${stat("PBR", pbr ? pbr.toFixed(2) + "배" : "—", eq != null ? ymq(c.bs[0]) + " 자본" : "")}${fwd(1, 2, "PSR")}${fwd(2, 1, "POR")}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${tpv ? stat("목표주가", won(tpv[0]), `${tpv[1] ? tpv[1] + "곳 · " : ""}${cp(tpv[2])}`) : ""}</div></div>
+      <div class="cp-stats">${stat("시가총액", capE ? eok(Math.round(capE)) : "—", capP ? "우선주 포함 " + eok(Math.round(capT)) : "")}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${tpv ? stat("목표주가", won(tpv[0]), `${tpv[1] ? tpv[1] + "곳 · " : ""}${cp(tpv[2])}`) : ""}</div></div>
+    <div class="cp-stats cp-mult"><em>밸류에이션</em>${stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기")}${perE ? stat("PER " + yy(e0), perE.toFixed(1) + "배", e1 && e1[4] > 0 ? `${yy(e1)} ${mul(last / e1[4], 1)}` : eName) : ""}${stat("PBR", pbr ? pbr.toFixed(2) + "배" : "—", eq != null ? ymq(c.bs[0]) + " 자본" : "")}${fwd(1, 2, "PSR")}${fwd(2, 1, "POR")}</div>
     <div class="cp-rets"><span>수익률</span>${[[5, "5일"], [20, "20일"], [60, "60일"], [120, "120일"]].map(([k, l]) => `<i>${l} ${cp(ret(k))}</i>`).join("")}<i>${s ? s.length - 1 - first : 0}일 ${cp(ret1y)}</i></div></div>
   <div class="cp-nav">${SECS.map(([k, l]) => `<button class="${st.sec === k ? "on" : ""}" data-cps="${k}">${l}</button>`).join("")}</div>`;
   // 칸 만들기

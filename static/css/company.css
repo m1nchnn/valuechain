@@ -82,3 +82,8 @@ a.chip{text-decoration:none}
 .cp-own tr.grp th small{display:inline}
 @media (max-width:1000px){.cp-sum,.cp-sum.half{grid-template-columns:1fr}}
 @media (max-width:700px){.cp-fs th{min-width:118px;padding-left:14px}.cp-two{grid-template-columns:1fr}.cp-big b{font-size:28px}.cp-stats>div{padding:0 12px}.cp-nav button{flex:none}}
+.cp-mult{margin-top:14px;padding-top:12px;border-top:1px solid var(--line2);align-items:center;flex:none}
+.cp-mult>em{font:700 12.5px var(--sans);color:var(--text2);font-style:normal;margin-right:18px}
+.cp-mult>div:first-of-type{padding-left:0;border-left:0}
+.cp-val{fill:var(--text);font:700 10.5px var(--sans);font-variant-numeric:tabular-nums}
+.cp-val.est{fill:var(--text2);font-weight:600}
