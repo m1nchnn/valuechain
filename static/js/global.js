@@ -1,5 +1,6 @@
 /* 해외 종목 페이지. 원본: 볼트 _system/tools/valuechain_global.js (사이트 폴더의 파일은 복사본이라 고치지 않는다)
-   data/global.json(미국 상장사의 주가·실적·추정치·사업부 매출)은 global_co.py가 만든다.
+   data/global.json(미국·일본·대만 상장사의 주가·실적·추정치·사업부 매출)은 global_co.py가 만든다.
+   일본·대만 회사는 mk("jp"·"tw")와 pc(주가 통화)가 붙고, 주가 배열은 dx[mk] 날짜 축을 쓴다(미국은 dates).
    valuechain.js가 종목 페이지 탭에서 해외 상장사(nodes[n].fsym)를 열 때 Global.mount(칸, D, 회사)를 부른다. 국내 공급망은 D.rows(관계표)에서 바로 읽는다. */
 (function(){
 "use strict";
@@ -14,7 +15,8 @@ const CTRY = {US:"미국", TW:"대만", JP:"일본", NL:"네덜란드", CH:"스�
 // 금액은 보고 통화의 백만 단위로 온다. 억·조로 바꿔 적는다(1억 = 100백만)
 const amt = v => { if(v == null) return "—"; const e = v / 100, a = Math.abs(e), s = e < 0 ? "-" : "";
   return a >= 10000 ? s + (a / 10000).toLocaleString("ko-KR", {maximumFractionDigits: a >= 1e6 ? 0 : a >= 1e5 ? 1 : 2}) + "조" : s + a.toLocaleString("ko-KR", {maximumFractionDigits: a >= 100 ? 0 : 1}) + "억"; };
-const usd = v => v == null ? "—" : "$" + v.toLocaleString("en-US", {minimumFractionDigits: v < 1000 ? 2 : 0, maximumFractionDigits: v < 1000 ? 2 : 0});
+const SYM = {USD:"$", JPY:"¥", TWD:"NT$"};
+const money = (v, pc) => { const d = pc === "JPY" || v >= 1000 ? 0 : 2; return v == null ? "—" : (SYM[pc] || "") + v.toLocaleString("en-US", {minimumFractionDigits: d, maximumFractionDigits: d}); };
 const won = v => { if(v == null) return ""; const e = v / 1e8; return e >= 10000 ? (e / 10000).toLocaleString("ko-KR", {maximumFractionDigits: 0}) + "조 원" : Math.round(e).toLocaleString("ko-KR") + "억 원"; };
 const card = (title, sub, right, body) => `<div class="tr-card"><div class="tr-top"><h4 class="tr-h" style="margin:0">${title}</h4>${sub ? `<span class="fm-mut">${sub}</span>` : ""}${right ? `<span class="tr-span">${right}</span>` : ""}</div>${body}</div>`;
 const stat = (l, val, sub) => `<div><span>${l}</span><b>${val}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
@@ -46,20 +48,22 @@ function draw(){
       return `<div><h5 class="gl-h">${title} <b>${L.length}곳</b></h5>${L.length ? `<ul class="gl-list">${L.slice(0, 14).map(([c, it]) => `<li><button class="lnk" data-c="${esc(c)}">${esc(c)}</button><span title="${esc(it.join(" · "))}">${esc(it.join(" · "))}</span></li>`).join("")}</ul>${L.length > 14 ? `<p class="fm-hint">시가총액 큰 순으로 14곳. 전부는 공급망 지도에서 봅니다.</p>` : ""}` : `<p class="fm-hint">관계표에 없습니다.</p>`}</div>`; };
     return card("국내 공급망", "이 사이트의 관계표에 있는 납품 관계", `<a class="chip" href="#/splc/${encodeURIComponent(n)}">공급망 지도 →</a>`, `<div class="gl-two">${col2(sup, "s", "이 회사에 납품하는 곳")}${col2(cus, "c", "이 회사가 납품하는 곳")}</div>`); };
   if(!o){ el.innerHTML = `<div class="tr-card cp-head"><div class="tr-top"><h3>${esc(n)}</h3><span class="fm-mut">${esc(v.fsym || "해외")}</span></div><p class="fm-hint">주가·실적을 아직 받지 못한 회사입니다. 아침 갱신 때 차례로 채워집니다.</p></div>${chain()}`; return; }
-  const s = o.p, last = s[s.length - 1], prev = [...s.slice(0, -1)].reverse().find(x => x != null), first = s.findIndex(x => x != null);
+  const pc = o.pc || "USD", sy = SYM[pc] || "", DT = (o.mk && G.dx && G.dx[o.mk]) || G.dates, usd = x => money(x, pc);
+  let s = o.p, dts = DT; while(s.length && s[s.length - 1] == null){ s = s.slice(0, -1); dts = dts.slice(0, -1); }   // 그 시장이 쉰 날로 끝나면 잘라 낸다
+  const pdate = dts[dts.length - 1] || G.date, last = s[s.length - 1], prev = [...s.slice(0, -1)].reverse().find(x => x != null), first = s.findIndex(x => x != null);
   const ret = k => s.length > k && s[s.length - 1 - k] != null ? chg(last, s[s.length - 1 - k]) : null, cp = x => `<span style="color:${col(x)}">${pct(x)}</span>`;
-  const us = o.cur === "USD", cu = CUR[o.cur] || o.cur || "", Q = o.q || [], A = o.a || [], E = o.e || [];
+  const us = o.cur === pc, cu = CUR[o.cur] || o.cur || "", Q = o.q || [], A = o.a || [], E = o.e || [];
   const q4 = Q.slice(-4), ttm = i => q4.length === 4 && q4.every(r => r[i] != null) ? q4.reduce((a, r) => a + r[i], 0) : null, capM = o.cap ? o.cap / 1e6 : null;
   const rev = ttm(2), op = ttm(3), ni = ttm(4), per = us && capM && ni > 0 ? capM / ni : null, psr = us && capM && rev > 0 ? capM / rev : null, opm = rev > 0 && op != null ? op / rev * 100 : null;
   const e0 = E[0], perE = us && e0 && e0[4] > 0 && last ? last / e0[4] : null, fy = d => "FY" + d.slice(2, 4), tp = o.tp;
   let html = `<div class="tr-card cp-head"><div class="tr-top"><h3>${esc(n)}</h3><span class="fm-mut">${esc(o.sym)} · ${esc(o.ex || "")}${o.adr ? " · ADR" : ""}</span>
       <span class="tr-span"><button class="chip" data-glgo="splc">공급망 지도</button><button class="chip" data-glgo="ripple">파급</button></span></div>
     <p class="cp-about">${esc(o.nm || "")}${o.ind ? ` <span class="fm-mut">· ${esc(o.ind)}${o.ctry ? " · " + esc(CTRY[o.ctry] || o.ctry) : ""}</span>` : ""}</p>
-    <div class="cp-px"><div class="cp-big"><b><small>$</small>${last == null ? "—" : last.toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2})}</b><span class="cp-chg" style="color:${col(chg(last, prev))};background:color-mix(in srgb,${col(chg(last, prev))} 10%,transparent)">${pct(chg(last, prev), 2)}</span><small>${G.date.slice(5).replace("-", ".")} 종가</small></div>
-      <div class="cp-stats">${stat("시가총액", o.cap ? "$" + amt(o.cap / 1e6) : "—", won(o.capw))}${us ? stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기") : ""}${perE ? stat("PER " + fy(e0[0]) + "E", perE.toFixed(1) + "배", "애널리스트 추정") : ""}${us ? stat("PSR", psr ? psr.toFixed(1) + "배" : "—", "최근 4분기") : ""}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${tp && tp[0] ? stat("목표주가", usd(tp[0]), `<span style="color:${col(chg(tp[0], last))}">${pct(chg(tp[0], last))}</span> · ${usd(tp[3])}~${usd(tp[2])}`) : ""}${o.rng ? stat("52주 범위", "$" + esc(o.rng.replace("-", " ~ $")), "") : ""}</div></div>
+    <div class="cp-px"><div class="cp-big"><b><small>${sy}</small>${last == null ? "—" : money(last, pc).slice(sy.length)}</b><span class="cp-chg" style="color:${col(chg(last, prev))};background:color-mix(in srgb,${col(chg(last, prev))} 10%,transparent)">${pct(chg(last, prev), 2)}</span><small>${pdate.slice(5).replace("-", ".")} 종가</small></div>
+      <div class="cp-stats">${stat("시가총액", o.cap ? sy + amt(o.cap / 1e6) : "—", won(o.capw))}${us ? stat("PER", per ? per.toFixed(1) + "배" : "—", "최근 4분기") : ""}${perE ? stat("PER " + fy(e0[0]) + "E", perE.toFixed(1) + "배", o.ef ? "회사 예상" : "애널리스트 추정") : ""}${us ? stat("PSR", psr ? psr.toFixed(1) + "배" : "—", "최근 4분기") : ""}${stat("영업이익률", opm != null ? opm.toFixed(1) + "%" : "—", "최근 4분기")}${tp && tp[0] ? stat("목표주가", usd(tp[0]), `<span style="color:${col(chg(tp[0], last))}">${pct(chg(tp[0], last))}</span> · ${usd(tp[3])}~${usd(tp[2])}`) : ""}${o.rng ? stat(o.mk ? "1년 범위" : "52주 범위", sy + esc(o.rng.replace("-", " ~ " + sy)), "") : ""}</div></div>
     <div class="cp-rets"><span>수익률</span>${[[5, "5일"], [20, "20일"], [60, "60일"], [120, "120일"]].map(([k, l]) => `<i>${l} ${cp(ret(k))}</i>`).join("")}<i>${s.length - 1 - first}일 ${cp(first >= 0 ? chg(last, s[first]) : null)}</i></div></div>`;
   const k = Math.min(st.span, s.length);
-  html += card("주가", `${G.dates[G.dates.length - k]} ~ ${G.date} · 달러${o.adr ? " · 미국 시장의 ADR 가격" : ""}`, [[60, "3개월"], [120, "6개월"], [250, "1년"]].map(([d, l]) => `<button class="chip${st.span === d ? " on" : ""}" data-gln="${d}">${l}</button>`).join(""), priceChart(s.slice(-k), G.dates.slice(-k)));
+  html += card("주가", `${dts[dts.length - k]} ~ ${pdate} · ${CUR[pc] || pc}${o.adr ? " · 미국 시장의 ADR 가격" : ""}`, [[60, "3개월"], [120, "6개월"], [250, "1년"]].map(([d, l]) => `<button class="chip${st.span === d ? " on" : ""}" data-gln="${d}">${l}</button>`).join(""), priceChart(s.slice(-k), dts.slice(-k)));
   // 실적: 분기는 최근 5개, 연간은 5년과 추정
   if(Q.length || A.length){
     const chips = [["q", "분기"], ["a", "연간"]].map(([m, l]) => `<button class="chip${st.mode === m ? " on" : ""}" data-glm="${m}">${l}</button>`).join("");
@@ -77,7 +81,7 @@ function draw(){
       rows = line("매출", (r, i) => `<b>${amt(r[1])}</b>${i ? yoy(r[1], R[i - 1][1]) : ""}`) + line("영업이익", r => amt(r[2])) + line("영업이익률", r => mg(r[2], r[1])) + line("순이익", r => amt(r[3])) + line("주당순이익(EPS)", r => r[4] == null ? "—" : r[4].toFixed(2));
     }
     html += card("실적", `단위 ${esc(cu)}${us ? "" : " · 보고 통화 기준"}`, chips, `<div class="scroll"><table class="cp-t gl-t"><thead><tr><th></th>${cols}</tr></thead><tbody>${rows}</tbody></table></div>
-      <p class="fm-hint">${st.mode === "q" && Q.length ? "회사 회계연도 기준 분기입니다. 마지막 분기의 증감률은 1년 전 같은 분기와 견준 값이고, 설비투자는 현금흐름표의 유형자산 취득액입니다." : "E가 붙은 해는 애널리스트 추정 평균이고 옆의 숫자는 매출을 추정한 곳 수입니다. 추정의 영업이익은 EBIT입니다."}</p>`);
+      <p class="fm-hint">${st.mode === "q" && Q.length ? "회사 회계연도 기준 분기입니다. 마지막 분기의 증감률은 1년 전 같은 분기와 견준 값이고, 설비투자는 현금흐름표의 유형자산 취득액입니다." : o.ef ? "E가 붙은 해는 회사가 결산 발표 때 내놓은 예상치입니다." : E.length ? "E가 붙은 해는 애널리스트 추정 평균이고 옆의 숫자는 매출을 추정한 곳 수입니다. 추정의 영업이익은 EBIT입니다." : "회계연도 기준 연간 실적입니다."}${o.mk === "jp" ? " 일본 실적은 12주 늦게 들어와 가장 최근 분기가 빠져 있을 수 있습니다." : ""}</p>`);
   }
   // 사업부별 매출
   const SG = o.seg || [];
@@ -88,7 +92,9 @@ function draw(){
       ${rows.map(([k2, x]) => `<tr><th>${esc(nm(k2))}</th><td class="num"><b>${amt(x)}</b></td><td class="num">${(x / tot * 100).toFixed(1)}%</td><td><span class="cp-hbar" style="width:${x / rows[0][1] * 100}%"></span></td><td class="num"><span style="color:${col(chg(x, pre[k2]))}">${pct(chg(x, pre[k2]), 0)}</span></td></tr>`).join("")}</tbody></table></div>
       <p class="fm-hint">회사가 연간 보고서에 적은 사업부 구분 그대로입니다(영문 표기).</p>`);
   }
-  el.innerHTML = html + chain() + `<p class="fm-hint">자료: Financial Modeling Prep(주가·실적·추정치·사업부 매출), 이 사이트의 관계표. ${esc(G.built)} 수집. 주가는 미국 시장 종가이고, 원화 시가총액은 받은 날의 원/달러 환율로 바꾼 값입니다.</p>`;
+  const src = o.mk === "jp" ? "J-Quants(결산단신 요약), 야후 파이낸스(주가)" : o.mk === "tw" ? "FinMind(대만 증권거래소 주가·분기 실적)" : "Financial Modeling Prep(주가·실적·추정치·사업부 매출)";
+  const note = o.mk === "jp" ? "주가는 도쿄 시장 종가(엔)이고, 시가총액은 결산단신의 기말 주식수(자기주식 제외)에 종가를 곱한 값입니다." : o.mk === "tw" ? "주가는 대만 시장 종가(대만달러, 액면분할 조정 없음)이고, 시가총액은 분기 순이익 ÷ EPS로 구한 주식수에 종가를 곱한 근삿값입니다." : "주가는 미국 시장 종가입니다.";
+  el.innerHTML = html + chain() + `<p class="fm-hint">자료: ${src}, 이 사이트의 관계표. ${esc(G.built)} 수집. ${note} 원화 시가총액은 받은 날의 환율로 바꾼 값입니다.</p>`;
 }
 document.addEventListener("click", e => {
   if(!st.el || !st.el.contains(e.target) || e.target.closest("[data-c]")) return;

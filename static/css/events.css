@@ -55,3 +55,9 @@
 .ev-was{margin-top:16px}
 .ev-was summary{cursor:pointer;font:700 13px var(--sans);color:var(--muted);margin-bottom:8px}
 .ev-was summary .fm-mut{font-weight:500}
+.ev-g{margin:16px 0 8px;font:600 13px var(--sans);color:var(--muted);display:flex;align-items:center;gap:7px}
+.ev-g:first-of-type{margin-top:4px}
+.ev-g b{color:var(--text);font-weight:700}
+.ev-g::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--line2,var(--muted))}
+.ev-g.g-main::before,.ev-g.g-apac::before,.ev-g.g-oral::before{background:var(--accent,var(--red))}
+.ev-g.g-poster::before,.ev-g.g-talk::before,.ev-g.g-booth::before{background:var(--text2)}

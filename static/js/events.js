@@ -30,13 +30,19 @@ function load(){
 }
 function shown(){ return st.ev.filter(e => (!st.kind || e.k === st.kind) && (!st.big || e.big)); }
 function weekOf(s){ const d = date(s); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); }
+const GORD = ["main", "apac", "oral", "poster", "talk", "booth", "invite", "meet", "side", "join"];
+const GRADE = {main:"메인 트랙 발표", apac:"APAC 트랙 발표", oral:"구두 발표", poster:"포스터 발표", talk:"발표(형식 미확인)", booth:"부스 전시", invite:"공식 초청", meet:"미팅·파트너링", side:"연계 행사 참가", join:"참가(급 미확인)"};
 function joined(e){   // 학회·전시회의 국내 참가 기업. 근거 기사와 함께 보여 준다
   const year = +e.d.slice(0, 4), own = e.cos.filter(c => !e.kr.some(x => x[0] === c));
   const rows = l => `<div class="ev-kr">${l.map(([c, , t, s, d, u, page]) => `<div>${page ? `<a class="chip" href="#/co/${encodeURIComponent(c)}">${esc(c)}</a>` : `<span class="ev-nolink">${esc(c)}</span>`}<small>${u ? `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>` : esc(t)} · ${esc(s)} ${esc(d.slice(2).replace(/-/g, "."))}</small></div>`).join("")}</div>`;
   const now = e.kr.filter(x => x[1]), was = e.kr.filter(x => !x[1]);
+  // 참가 급별로 나눈다. 급은 기사 제목·본문에서 읽은 것이고 못 읽은 곳은 '참가(급 미확인)'
+  const byG = l => GORD.filter(g => l.some(x => (x[7] || "join") === g)).map(g => { const m = l.filter(x => (x[7] || "join") === g); return `<h6 class="ev-g g-${g}"><b>${GRADE[g]}</b> ${m.length}곳</h6>${rows(m)}`; }).join("");
+  const split = l => new Set(l.map(x => x[7] || "join")).size > 1 || l.some(x => x[7] && x[7] !== "join") ? byG(l) : rows(l);
   return (own.length ? `<h5>주최 기업</h5><div class="ev-cos">${own.map(n => `<span class="chip" data-c="${esc(n)}">${esc(n)}</span>`).join("")}</div>` : "")
-    + `<h5>${year}년 참가·발표 확인 ${now.length}곳</h5>${now.length ? rows(now) : `<p class="fm-hint ev-none">아직 참가를 알린 기사를 찾지 못했습니다.</p>`}`
-    + (was.length ? `<details class="ev-was"${now.length ? "" : " open"}><summary>${year - 1}년에 참가·발표한 기업 ${was.length}곳 <span class="fm-mut">${year}년 참가는 확인 전</span></summary>${rows(was)}</details>` : "");
+    + `<h5>${year}년 참가·발표 확인 ${now.length}곳</h5>${now.length ? split(now) : `<p class="fm-hint ev-none">아직 참가를 알린 기사를 찾지 못했습니다.</p>`}`
+    + (was.length ? `<details class="ev-was"${now.length ? "" : " open"}><summary>${year - 1}년에 참가·발표한 기업 ${was.length}곳 <span class="fm-mut">${year}년 참가는 확인 전</span></summary>${split(was)}</details>` : "")
+    + (e.kr.some(x => x[7] && x[7] !== "join") ? `<p class="fm-hint">참가 급은 근거 기사의 제목과 본문에서 읽은 것입니다. 발표·미팅 여부가 적히지 않은 곳은 '참가(급 미확인)'으로 둡니다.</p>` : "");
 }
 function related(e){
   if(e.kr) return joined(e);
