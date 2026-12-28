@@ -61,14 +61,15 @@ function scale(){
 // 이름표가 겹치지 않게 오른쪽 → 왼쪽 → 위 → 아래 순서로 빈 자리를 찾는다
 function place(boxes, px, py, r, text){
   const w = text.length * 11 + 2, h = 13;
-  const tries = [[px + r + 4, py - 6, "start"], [px - r - 4 - w, py - 6, "end"], [px - w / 2, py - r - 16, "middle"], [px - w / 2, py + r + 3, "middle"]];
+  const tries = [[px + r + 4, py - 6, "start"], [px - r - 4 - w, py - 6, "end"], [px - w / 2, py - r - 16, "middle"], [px - w / 2, py + r + 3, "middle"],
+    [px + r + 2, py - r - 12, "start"], [px + r + 2, py + r - 2, "start"], [px - r - 2 - w, py - r - 12, "end"], [px - r - 2 - w, py + r - 2, "end"]];
   for(const [x, y, anchor] of tries){
     if(x < PL + 2 || x + w > W - PR - 2 || y < PT + 2 || y + h > H - PB - 2) continue;
     if(boxes.some(b => x < b[0] + b[2] && b[0] < x + w && y < b[1] + b[3] && b[1] < y + h)) continue;
     boxes.push([x, y, w, h]);
     return {x: anchor === "start" ? x : anchor === "end" ? x + w : x + w / 2, y: y + 10, anchor};
   }
-  return {x: px + r + 4, y: py + 4, anchor: "start"};
+  return {x: px + r + 4, y: py + 4, anchor: "start", hid: true};  // 빈 자리가 없으면 이름표를 숨긴다(고르면 보인다)
 }
 
 function chart(){
@@ -98,12 +99,12 @@ function chart(){
     const on = st.sel === t.id, dim = st.sel && !on;
     const from = on ? 0 : Math.max(0, di - 3);   // 평소엔 3일 꼬리, 고른 묶음은 20일 궤적
     const pts = t.hist.slice(from, di + 1).map(([a, b]) => s.X(a).toFixed(1) + "," + s.Y(b).toFixed(1)).join(" ");
-    marks += `<g class="fm-b${dim ? " dim" : ""}${on ? " on" : ""}" data-fm="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.id)} 강도 ${sg(x)} 수급 ${sg(y)}">`
+    marks += `<g class="fm-b${dim ? " dim" : ""}${on ? " on" : ""}" data-fm="${esc(t.id)}" tabindex="0" role="button" aria-label="${esc(t.id)} 강도 ${sg(x)} 수급 ${sg(y)}"><title>${esc(t.id)} · 강도 ${sg(x)} · 수급 ${sg(y)}</title>`
       + `<polyline points="${pts}" style="stroke:${col}" class="fm-trail"/>`
       + (t.sig && di === d.dates.length - 1 ? `<circle cx="${px}" cy="${py}" r="${r+3.5}" class="fm-ring" style="stroke:${SIG[t.sig]}"/>` : "")
       + `<circle cx="${px}" cy="${py}" r="${r}" style="fill:${col}" class="fm-dot"/><circle cx="${px}" cy="${py}" r="${Math.max(r, 12)}" class="fm-hit"/></g>`;
     const lb = place(boxes, px, py, r, t.id);
-    labels += `<text x="${lb.x.toFixed(1)}" y="${lb.y.toFixed(1)}" text-anchor="${lb.anchor}" class="fm-lb${dim ? " dim" : ""}${on ? " on" : ""}">${esc(t.id)}</text>`;
+    labels += `<text x="${lb.x.toFixed(1)}" y="${lb.y.toFixed(1)}" text-anchor="${lb.anchor}" class="fm-lb${dim ? " dim" : ""}${on ? " on" : ""}${lb.hid && !on ? " hid" : ""}">${esc(t.id)}</text>`;
   }
   return `<svg viewBox="0 0 ${W} ${H}" class="fm-svg" role="img" aria-label="수급 지도: 묶음별 시장 대비 강도와 수급">${g}${marks}${labels}</svg>`;
 }

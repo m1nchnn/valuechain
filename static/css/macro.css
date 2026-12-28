@@ -1,7 +1,7 @@
 /* 거시·심리 탭 모양. 원본: 볼트 _system/tools/valuechain_macro.css (.tr-*, .fm-*, .cp-svg를 같이 쓴다) */
 #macro{display:grid;gap:14px;max-width:1280px;margin:0 auto}
 .mc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(228px,1fr));gap:10px;margin-top:12px}
-.mc-g{border:1px solid var(--line2);background:var(--panel2);border-radius:12px;padding:11px 13px}
+.mc-g{border:1px solid var(--line2);background:var(--panel2);border-radius:6px;padding:11px 13px}
 .mc-gt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .mc-gt b{font:700 13px var(--sans)}
 .mc-gt span,.mc-gs{color:var(--muted);font:500 12.5px/1.5 var(--sans)}

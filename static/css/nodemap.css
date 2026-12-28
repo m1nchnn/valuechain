@@ -1,5 +1,5 @@
 /* 노드맵 탭 모양. 원본: 볼트 _system/tools/valuechain_nodemap.css (수급 지도의 .fm-* 일부를 같이 쓴다) */
-.nd-svg{display:block;width:100%;max-width:1100px;height:auto;margin-top:6px}
+.nd-svg{display:block;width:100%;height:auto;margin-top:6px}
 .nd-svg text{dominant-baseline:central;font:13px var(--sans);fill:var(--text)}
 .nd-bx{fill:var(--panel);stroke:var(--line);stroke-width:1}
 .nd-e{fill:none;stroke-opacity:.55}

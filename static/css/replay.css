@@ -30,5 +30,5 @@
 .rp-kpi{display:flex;gap:8px 22px;align-items:baseline;flex-wrap:wrap;margin-bottom:10px;color:var(--muted);font-size:13px}
 .rp-kpi .rp-big{font:800 30px/1 var(--sans);letter-spacing:-1px;color:var(--text)}
 .rp-kpi .rp-pct{font:800 20px/1 var(--sans)}
-.rp-kpi .rp-time{font-size:15px;background:var(--soft);padding:3px 10px;border-radius:999px}
+.rp-kpi .rp-time{font-size:15px;background:var(--soft);padding:3px 10px;border-radius:4px}
 .rp-kpi b{color:var(--text);font-weight:800}
