@@ -1,5 +1,5 @@
 /* 밸류체인 화면 코드. valuechain_site.py가 valuechain_template.html에서 만든다: 여기서 고치지 않는다 */
-fetch("data/valuechain.json?v=202612281602").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
+fetch("data/valuechain.json?v=202612281741").then(r => { if(!r.ok) throw new Error(r.status); return r.json(); })
 .then(D => fetch("data/caps.json?d=" + new Date().toISOString().slice(0, 13)).then(r => r.ok ? r.json() : null).catch(() => null).then(C => { if(C && C.m) for(const n in C.m) if(D.nodes[n]) D.nodes[n].mcap = C.m[n]; if(C) D.capDate = C.date; return D; }))
 .then(D => {
 const $ = s => document.querySelector(s);
@@ -653,7 +653,7 @@ const dates = Object.values(D.nodes).map(v=>v.mdate).filter(Boolean).sort();
 const conf = D.rows.filter(r => !r.stage), hard = conf.filter(r => ev(r.kind)[1] <= 1).length;
 const STATS = {rel:conf.length, pend:D.rows.length-conf.length, news:D.rows.filter(r => allEv(r).some(x => x.kind === "뉴스")).length, cos:Object.values(D.nodes).filter(v => !v.solo).length,
   pages:Object.values(D.nodes).filter(v => v.ticker).length, hard:Math.round(hard/conf.length*100), built:D.built};
-$("#strip").innerHTML = `<span>데이터 기준<i><b>${STATS.built}</b></i></span><span>상장사<b>${STATS.pages.toLocaleString("ko-KR")}곳</b></span><span>납품 관계<b>${STATS.rel.toLocaleString("ko-KR")}건</b></span><span>공시·정기보고서 근거<b>${STATS.hard}%</b></span>`;
+$("#strip").innerHTML = `<span>시세 기준<i><b>${D.capDate || STATS.built}</b></i></span><span>관계 갱신<b>${STATS.built}</b></span><span>상장사<b>${STATS.pages.toLocaleString("ko-KR")}곳</b></span><span>납품 관계<b>${STATS.rel.toLocaleString("ko-KR")}건</b></span><span>공시·정기보고서 근거<b>${STATS.hard}%</b></span>`;
 $("#foot").innerHTML = `<div class="stamp">관계 ${STATS.rel.toLocaleString("ko-KR")}건 · 진행 중 ${STATS.pend} · 기사 근거 ${STATS.news} · 공급망에 있는 기업 ${STATS.cos.toLocaleString("ko-KR")}곳 · 종목 페이지 ${STATS.pages.toLocaleString("ko-KR")}곳 · 공시 근거 ${STATS.hard}% · 갱신 ${STATS.built}</div>` + (D.public
   ? `투자 권유가 아닙니다. 관계는 DART 공시·정기보고서, 언론 보도, 증권사 리포트, 그로쓰리서치 보고서·기업탐방에서 나온 것이고, 근거 날짜 이후 바뀌었을 수 있습니다(⏳ = 근거 1년 경과, '업계 통용' = 공시에는 없지만 시장에 알려진 납품 관계, 빨간 배지 = 원문 확인 전, 점선 표시 = 협의·샘플·MOU 단계로 아직 거래가 아님, '파트너' = 생태계·인증·제휴로 납품 거래가 아님). 공정 칸은 공급사의 본업이 아니라 그 거래에서 실제로 공급한 품목·서비스 기준입니다. 시가총액: KRX${dates.length?" "+dates[dates.length-1]+" 종가 기준":""}.`
   : `PC판: 근거를 볼트 경로로 표시합니다.`) + `<div class="legend">${legend()}</div>`;
