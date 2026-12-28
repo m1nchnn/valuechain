@@ -59,7 +59,7 @@ function stageCard(P, si){
     return `<div class="pc-row"><div class="pc-it"><b>${esc(it.n)}</b>${it.about ? `<small>${esc(it.about)}</small>` : ""}</div>${cells}</div>${it.why ? `<div class="pc-why">${it.why.map(w => `<span>${esc(w[0])}${w[3] ? ` <a href="${esc(w[3])}" target="_blank" rel="noopener">${esc(w[1])} ${esc(w[2])}</a>` : ""}</span>`).join("")}</div>` : ""}${open}`;
   }).join("");
   return `<section class="tr-card pc-stage" id="pc-s${si}"><div class="pc-sh"><span class="pc-no">${si + 1}</span><div><h3>${esc(S.n)}</h3><p>${esc(S.about || "")}</p></div></div>
-    <div class="pc-grid"><div class="pc-row pc-head"><div class="pc-it">품목</div>${P.makers.map(m => `<div class="pc-c"><b>${esc(m.n)}</b></div>`).join("")}</div>${rows}</div>
+    <div class="pc-grid"><div class="pc-row pc-head"><div class="pc-it">품목</div>${P.makers.map(m => `<div class="pc-c"><b>${esc(m.n)}</b>${P.headHow && m.how ? `<small>${esc(m.how)}</small>` : ""}</div>`).join("")}</div>${rows}</div>
     ${S.diff ? `<p class="fm-hint">${esc(S.diff)}</p>` : ""}</section>`;
 }
 function draw(){
@@ -84,12 +84,13 @@ function draw(){
     ${sh ? `<p class="fm-hint">점유율: ${esc(sh.t)} · ${sh.url ? `<a href="${esc(sh.url)}" target="_blank" rel="noopener">${esc(sh.src)} ${esc(sh.date)}</a>` : esc(sh.src + " " + sh.date)}</p>` : ""}</section>`;
   const dn = (P.down || []).filter(d => mks.some(mk => d.from[mk] != null));
   const down = dn.length || (P.path || []).length ? `<section class="tr-card pc-stage" id="pc-sdn"><div class="pc-sh"><span class="pc-no mk">→</span><div><h3>${esc(P.downLabel || "고객")}</h3><p>${esc(P.downAbout || "")}</p></div></div>
-    <div class="pc-grid"><div class="pc-row pc-head"><div class="pc-it">고객 · 쓰이는 곳</div>${P.makers.map(m => `<div class="pc-c"><b>${esc(m.n)}</b></div>`).join("")}</div>
+    <div class="pc-grid"><div class="pc-row pc-head"><div class="pc-it">고객 · 쓰이는 곳</div>${P.makers.map(m => `<div class="pc-c"><b>${esc(m.n)}</b>${P.headHow && m.how ? `<small>${esc(m.how)}</small>` : ""}</div>`).join("")}</div>
     ${dn.map(d => `<div class="pc-row"><div class="pc-it"><button class="lnk" data-c="${esc(d.n)}">${esc(d.n)}</button>${d.what ? `<small>${esc(d.what)}</small>` : ""}</div>${mks.map(mk => { if(d.from[mk] == null) return `<div class="pc-c" data-mk="${esc(mk)}"><span class="pc-none">확인된 곳 없음</span></div>`; const t = tag(d.from[mk]), r = rowOf(mk, d.n, [P.name]); return `<div class="pc-c" data-mk="${esc(mk)}"><span class="pc-dn${t.st || (r && r.stage) ? " pend" : ""}">${esc(t.p || "공급")}${t.st || (r && r.stage) ? ` · ${esc(t.st || r.stage)}` : ""}${r && r.url ? ` <a href="${esc(r.url)}" target="_blank" rel="noopener">${esc(r.kind)} ${esc(r.date.slice(0, 7))}</a>` : r ? ` <small>${esc(r.kind)} ${esc(r.date.slice(0, 7))}</small>` : ""}</span></div>`; }).join("")}</div>`).join("")}</div>
     ${(P.path || []).map(w => `<p class="fm-hint">${esc(w[0])}${w[3] ? ` <a href="${esc(w[3])}" target="_blank" rel="noopener">${esc(w[1])} ${esc(w[2])}</a>` : ""}</p>`).join("")}</section>` : "";
   const table = kr.length ? `<section class="tr-card pc-stage"><div class="pc-sh"><span class="pc-no mk">KR</span><div><h3>이 체인의 국내 상장사 ${kr.length}곳</h3><p>공정 순서대로 놓았습니다. 회사 이름을 누르면 공급망으로 갑니다.</p></div></div>
     <div class="scroll"><table class="cp-t pc-kr"><thead><tr><th>회사</th><th>단계</th><th>품목</th><th>넣는 곳</th><th class="num">시가총액</th></tr></thead><tbody>
     ${kr.sort((a, b) => Math.min(...a[1].st) - Math.min(...b[1].st) || ((D.nodes[b[0]] || {}).mcap || 0) - ((D.nodes[a[0]] || {}).mcap || 0)).map(([n, o]) => `<tr><th><button class="lnk" data-c="${esc(n)}">${esc(n)}</button>${o.live ? "" : ` <span class="pc-state pend">평가·개발</span>`}</th><td>${[...o.st].map(i => esc(P.stages[i].n)).join(", ")}</td><td>${esc([...new Set(o.it)].join(", "))}</td><td>${mks.map(mk => `<span class="pc-dot${o.mk.has(mk) ? " on" : ""}">${esc(mk)}</span>`).join("")}</td><td class="num">${cap((D.nodes[n] || {}).mcap) || "—"}</td></tr>`).join("")}</tbody></table></div></section>` : "";
+  el.style.setProperty("--mk", P.makers.length);
   el.innerHTML = pick + head + P.stages.map((S, i) => stageCard(P, i)).join("") + makers + down + table
     + `<p class="fm-hint">${esc(P.asof)} 기준. 칸에 놓인 회사는 모두 관계표에 근거가 있는 납품 관계이고, 회사를 누르면 근거가 열립니다. 빈칸은 납품이 없다는 뜻이 아니라 공시·보도로 확인하지 못했다는 뜻입니다. 품목 아래 한 줄은 그 품목의 구도를 적은 기사이고 날짜가 오래된 것은 지금과 다를 수 있습니다. 지위(주력·독점 등)는 근거 기사·공시의 표현을 옮긴 것입니다.</p>`;
 }
