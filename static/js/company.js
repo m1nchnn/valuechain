@@ -259,15 +259,21 @@ function draw(){
       return {k, cap: capOf(k), psr: cp0 && rv > 0 ? cp0 / rv : null, por: cp0 && o > 0 ? cp0 / o : null, perE: cp0 && ex && ex[3] > 0 ? cp0 / ex[3] : null, psrE: cp0 && ex && ex[1] > 0 ? cp0 / ex[1] : null, porE: cp0 && ex && ex[2] > 0 ? cp0 / ex[2] : null, per: cp0 && nn > 0 ? cp0 / nn : null, pbr: cp0 && e > 0 ? cp0 / e : null, opm: rv > 0 && o != null ? o / rv * 100 : null, roe: e > 0 && nn != null ? nn / e * 100 : null, g: rv0 > 0 && rv != null ? (rv / rv0 - 1) * 100 : null}; };
     const w = c.w || X.w, same = w ? Object.keys(st.co.cos).filter(k => k !== n && st.co.cos[k].w === w && capOf(k)) : [];
     const fg = (X.pe || []).map(p => st.byT[p[0]]).filter(k => k && capOf(k)), out = (X.pe || []).filter(p => !st.byT[p[0]]).map(p => p[1]);
-    const peers = fg.length ? fg : same.slice().sort((a, b) => Math.abs(Math.log(capOf(a) / capE)) - Math.abs(Math.log(capOf(b) / capE))).slice(0, 5);
+    // Peer: ① 직접 지정(nodes[n].peers) ② 에프앤가이드 경쟁사 중 시가총액이 5배 안인 곳 ③ 모자라면 같은 WICS 업종에서 시가총액이 가까운 곳으로 5곳까지
+    const dist = k => Math.abs(Math.log(capOf(k) / capE)), near = k => dist(k) <= Math.log(5), mine = (v.peers || []).filter(k => k !== n && capOf(k));
+    const kept = fg.filter(near), fill = same.filter(k => !kept.includes(k)).sort((a, b) => dist(a) - dist(b));
+    let peers = mine.length ? mine : kept.concat(fill.filter(near)).slice(0, Math.max(5, kept.length));
+    if(!peers.length) peers = fg.length ? fg : fill.slice(0, 5);   // 5배 안에 아무도 없는 초대형주는 원래 목록대로
     if(!peers.length) return "";
+    const cut = mine.length ? [] : fg.filter(k => !peers.includes(k)), added = mine.length ? [] : peers.filter(k => !fg.includes(k));
+    const how = mine.length ? "직접 지정한 비교 기업" : !fg.length ? `같은 WICS 업종(${esc(w)})에서 시가총액이 가까운 회사` : cut.length || added.length ? "에프앤가이드 경쟁사 중 시가총액 5배 안 + 같은 업종에서 가까운 회사" : "에프앤가이드가 정한 경쟁사";
     const med = key => { const v = same.concat([n]).map(k => met(k)[key]).filter(x => x != null).sort((a, b) => a - b); return v.length ? (v[(v.length - 1) >> 1] + v[v.length >> 1]) / 2 : null; };
     const f = (v, d, u) => v == null ? "—" : v.toFixed(d) + u, line = (m, cls, label) => `<tr${cls ? ` class="${cls}"` : ""}><th>${label}</th><td class="num">${m.cap ? eok(Math.round(m.cap)) : "—"}</td><td class="num">${f(m.per, 1, "배")}</td><td class="num">${f(m.pbr, 2, "배")}</td><td class="num">${f(m.psr, 2, "배")}</td><td class="num">${f(m.por, 1, "배")}</td>${e0 ? `<td class="num">${f(m.perE, 1, "배")}</td><td class="num">${f(m.psrE, 2, "배")}</td><td class="num">${f(m.porE, 1, "배")}</td>` : ""}<td class="num">${m.opm == null ? "—" : neg(m.opm, m.opm.toFixed(1) + "%")}</td><td class="num">${m.roe == null ? "—" : neg(m.roe, m.roe.toFixed(1) + "%")}</td><td class="num">${m.g == null ? "—" : cp(m.g)}</td></tr>`;
-    return card("Peer 비교", fg.length ? "에프앤가이드가 정한 경쟁사" : `같은 WICS 업종(${esc(w)})에서 시가총액이 가까운 회사`, "",
+    return card("Peer 비교", how, "",
       `<div class="scroll"><table class="cp-t"><thead><tr><th>회사</th><th class="num">시가총액</th><th class="num">PER</th><th class="num">PBR</th><th class="num">PSR</th><th class="num">POR</th>${e0 ? `<th class="num">PER ${yy(e0)}</th><th class="num">PSR ${yy(e0)}</th><th class="num">POR ${yy(e0)}</th>` : ""}<th class="num">영업이익률</th><th class="num">ROE</th><th class="num">매출 증가율</th></tr></thead><tbody>
       ${line(met(n), "b2", esc(n))}${peers.map(k => line(met(k), "", `<button class="lnk" data-c="${esc(k)}">${esc(k)}</button>`)).join("")}
       ${same.length >= 4 ? line({cap: med("cap"), per: med("per"), pbr: med("pbr"), psr: med("psr"), por: med("por"), perE: med("perE"), psrE: med("psrE"), porE: med("porE"), opm: med("opm"), roe: med("roe"), g: med("g")}, "sub", `${esc(w)} ${same.length + 1}곳 중간값`) : ""}</tbody></table></div>
-      <p class="fm-hint">값은 이 사이트의 기준으로 다시 계산했습니다: 최근 4분기 합계(DART)와 ${day(P.date)} 종가. PER·PBR·PSR·POR을 계산할 때는 우선주 시가총액을 더하고(시가총액 칸은 보통주), PSR·POR은 시가총액 ÷ 매출·영업이익이며, ${e0 ? `${yy(e0)}가 붙은 칸은 그해 추정치로 나눈 값입니다(추정치가 없는 회사는 빈칸). ` : ""}매출 증가율은 최근 4분기 합계를 그 앞 4분기와 견준 값입니다. 중간값은 이 사이트 관계표에 있는 같은 업종 상장사만 센 것입니다.${out.length ? ` 에프앤가이드 경쟁사 가운데 관계표에 없는 회사: ${esc(out.join(", "))}.` : ""}</p>`); };
+      <p class="fm-hint">값은 이 사이트의 기준으로 다시 계산했습니다: 최근 4분기 합계(DART)와 ${day(P.date)} 종가. PER·PBR·PSR·POR을 계산할 때는 우선주 시가총액을 더하고(시가총액 칸은 보통주), PSR·POR은 시가총액 ÷ 매출·영업이익이며, ${e0 ? `${yy(e0)}가 붙은 칸은 그해 추정치로 나눈 값입니다(추정치가 없는 회사는 빈칸). ` : ""}매출 증가율은 최근 4분기 합계를 그 앞 4분기와 견준 값입니다. 중간값은 이 사이트에 있는 같은 업종 상장사만 센 것입니다.${cut.length ? ` 시가총액이 5배 넘게 차이 나서 뺀 에프앤가이드 경쟁사: ${esc(cut.join(", "))}.` : ""}${out.length ? ` 에프앤가이드 경쟁사 가운데 관계표에 없는 회사: ${esc(out.join(", "))}.` : ""}</p>`); };
   const holdCard = () => { const S = X.sh || []; if(!S.length) return "";
     const mx = Math.max(...S.map(r => r[2] || 0)) || 1;
     return card("주요 주주", "보통주 기준", "",
