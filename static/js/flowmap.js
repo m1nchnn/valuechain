@@ -4,7 +4,7 @@
    다른 탭에서는 Flowmap.decorate(칸, D, 중심 회사)가 회사 이름 옆에 수급 점을, 공급망 탭 가운데에 수급 줄을 붙인다. */
 (function(){
 "use strict";
-const W = 860, H = 500, PL = 46, PR = 18, PT = 22, PB = 34;
+const W = 860, H = 540, PL = 46, PR = 18, PT = 38, PB = 34;
 const QUAD = {
   strong_in:  ["강하고 수급 더 붙음", "var(--green)"],
   weak_in:    ["약한데 수급 더 붙음", "var(--cyan)"],
@@ -60,7 +60,7 @@ function scale(){
 
 // 이름표가 겹치지 않게 오른쪽 → 왼쪽 → 위 → 아래 순서로 빈 자리를 찾는다
 function place(boxes, px, py, r, text){
-  const w = text.length * 11 + 2, h = 13;
+  const w = text.length * 12 + 2, h = 14;
   const tries = [[px + r + 4, py - 6, "start"], [px - r - 4 - w, py - 6, "end"], [px - w / 2, py - r - 16, "middle"], [px - w / 2, py + r + 3, "middle"],
     [px + r + 2, py - r - 12, "start"], [px + r + 2, py + r - 2, "start"], [px - r - 2 - w, py - r - 12, "end"], [px - r - 2 - w, py + r - 2, "end"]];
   for(const [x, y, anchor] of tries){
@@ -75,21 +75,23 @@ function place(boxes, px, py, r, text){
 function chart(){
   const s = scale(), d = st.data, di = st.day == null ? d.dates.length - 1 : st.day;
   const cx = s.X(0), cy = s.Y(0);
+  const qn = {}, qt = q => `${QUAD[q][0]} (${qn[q] || 0})`;
+  for(const t of themes()){ const [x, y] = t.hist[di], q = (x >= 0 ? "strong" : "weak") + (y >= 0 ? "_in" : "_out"); qn[q] = (qn[q] || 0) + 1; }
   let g = `<rect x="${PL}" y="${PT}" width="${W-PL-PR}" height="${H-PT-PB}" class="fm-plot"/>`;
   for(const v of s.tx) g += `<line x1="${s.X(v)}" x2="${s.X(v)}" y1="${PT}" y2="${H-PB}" class="fm-grid"/><text x="${s.X(v)}" y="${H-PB+14}" class="fm-tick" text-anchor="middle">${sg(v,0)}</text>`;
   for(const v of s.ty) g += `<line y1="${s.Y(v)}" y2="${s.Y(v)}" x1="${PL}" x2="${W-PR}" class="fm-grid"/><text y="${s.Y(v)+4}" x="${PL-6}" class="fm-tick" text-anchor="end">${sg(v,0)}</text>`;
   g += [["strong_in", cx, PT, W-PR-cx, cy-PT], ["weak_in", PL, PT, cx-PL, cy-PT], ["strong_out", cx, cy, W-PR-cx, H-PB-cy], ["weak_out", PL, cy, cx-PL, H-PB-cy]]
     .map(([q, x, y, w, h]) => `<rect x="${x}" y="${y}" width="${Math.max(0, w)}" height="${Math.max(0, h)}" class="fm-qbg" style="fill:${QUAD[q][1]}"/>`).join("");
   g += `<line x1="${cx}" x2="${cx}" y1="${PT}" y2="${H-PB}" class="fm-axis"/><line y1="${cy}" y2="${cy}" x1="${PL}" x2="${W-PR}" class="fm-axis"/>`;
-  g += `<text x="${W-PR-6}" y="${PT+15}" text-anchor="end" class="fm-q" style="fill:${QUAD.strong_in[1]}">${QUAD.strong_in[0]}</text>`
-     + `<text x="${PL+6}" y="${PT+15}" class="fm-q" style="fill:${QUAD.weak_in[1]}">${QUAD.weak_in[0]}</text>`
-     + `<text x="${W-PR-6}" y="${H-PB-8}" text-anchor="end" class="fm-q" style="fill:${QUAD.strong_out[1]}">${QUAD.strong_out[0]}</text>`
-     + `<text x="${PL+6}" y="${H-PB-8}" class="fm-q" style="fill:${QUAD.weak_out[1]}">${QUAD.weak_out[0]}</text>`;
+  g += `<text x="${W-PR-2}" y="${PT-12}" text-anchor="end" class="fm-q" style="fill:${QUAD.strong_in[1]}">${qt("strong_in")}</text>`
+     + `<text x="${PL+2}" y="${PT-12}" class="fm-q" style="fill:${QUAD.weak_in[1]}">${qt("weak_in")}</text>`
+     + `<text x="${W-PR-8}" y="${H-PB-10}" text-anchor="end" class="fm-q" style="fill:${QUAD.strong_out[1]}">${qt("strong_out")}</text>`
+     + `<text x="${PL+8}" y="${H-PB-10}" class="fm-q" style="fill:${QUAD.weak_out[1]}">${qt("weak_out")}</text>`;
   g += `<text x="${(PL+W-PR)/2}" y="${H-4}" text-anchor="middle" class="fm-axl">60거래일 강도(%p, 삼성전자·SK하이닉스 뺀 코스피 대비) →</text>`
      + `<text transform="translate(11 ${(PT+H-PB)/2}) rotate(-90)" text-anchor="middle" class="fm-axl">20거래일 수급(시장 평균 대비) →</text>`;
   const list = themes().slice().sort((a, b) => b.size - a.size);  // 큰 원을 먼저 그려 작은 원이 가려지지 않게
   let marks = "", labels = "";
-  const boxes = [[W - PR - 120, PT, 120, 20], [PL, PT, 120, 20], [W - PR - 120, H - PB - 22, 120, 22], [PL, H - PB - 22, 120, 22]];  // 사분면 이름 자리
+  const boxes = [[W - PR - 190, H - PB - 28, 190, 28], [PL, H - PB - 28, 190, 28]];  // 사분면 이름 자리
   const pos = t => { const [x, y] = t.hist[di]; return [s.X(x), s.Y(y), Math.max(4, Math.min(list.length > 30 ? 15 : 26, (list.length > 30 ? 3 : 5) + Math.sqrt(t.size) * (list.length > 30 ? 6 : 9)))]; };
   for(const t of list){ const [a, b, r] = pos(t); boxes.push([a - r, b - r, 2 * r, 2 * r]); }  // 원 위에는 이름표를 놓지 않는다
   for(const t of list){
@@ -203,10 +205,22 @@ function draw(){
       + `<b>가로</b> 최근 60거래일 수익률이 삼성전자·SK하이닉스를 뺀 코스피(지금 ${sg(d.base.r60)}%)보다 얼마나 높은가(%p). 두 종목이 코스피 시총의 절반 가까이를 차지해, 지수를 그대로 쓰면 두 종목이 움직이는 대로 모든 테마가 한쪽에 몰립니다. 오른쪽이라도 주가가 오른 것은 아닐 수 있습니다.<br>`
       + `<b>세로</b> 최근 20거래일 동안 오른 날 거래대금에서 내린 날 거래대금을 뺀 값을 1년 평균 거래대금으로 나누고, 전 종목을 합쳐 같은 식으로 낸 시장 값(지금 ${sg(d.base.flow)})을 뺀 것. 0보다 위면 시장 평균보다 돈이 더 붙었고, 아래면 덜 붙었습니다. 아래쪽이 돈이 빠져나갔다는 뜻은 아닙니다. 외국인·기관 순매수는 아닙니다.<br>`
       + `<b>원 크기</b> 최근 5거래일 거래대금 ÷ 1년 평균. <b>꼬리</b> 최근 3거래일 이동. <b>테두리</b> 5거래일 안에 1년 신고가·신저가, 또는 코스피 대비 8%p 이상 급등·급락.</div>` : "")
-    + `<div class="fm-stats">${Object.keys(QUAD).map(q => `<div class="fm-stat" style="--c:${QUAD[q][1]}"><b>${cnt[q] || 0}</b><span>${QUAD[q][0]}<small>${QDESC[q]}</small></span></div>`).join("")}</div>`
     + (() => { const r = themes().slice().sort((a, b) => b.y - a.y), f = t => `<b data-fm="${esc(t.id)}">${esc(t.id)}</b> <span class="${cls(t.y)}">${sg(t.y)}</span>`;
         return `<div class="fm-race"><span>20일 수급(시장 대비) BEST</span>${r.slice(0, 5).map(f).join(" · ")}<span>WORST</span>${r.slice(-5).reverse().map(f).join(" · ")}</div>`; })()
-    + chart() + `<div class="fm-detail">${detail()}</div>` + table();
+    + `<div class="fm-stage">${chart()}<div class="fm-leg"><i><b></b>원 크기 = 최근 5거래일 거래대금 ÷ 1년 평균</i><i><b class="tl"></b>꼬리 = 최근 3거래일 이동</i><i><b class="rg"></b>신고가·급등</i><i><b class="rg dn"></b>신저가·급락</i></div></div>`
+    + summary() + `<div class="fm-detail">${detail()}</div>` + table();
+}
+
+// 지도 아래 한 문단: 사분면마다 앞선 묶음 이름을 적는다(누르면 그 묶음을 고른다)
+function summary(){
+  const by = q => themes().filter(t => t.quad === q), top = (a, k, n) => a.slice().sort((p, r) => r[k] - p[k]).slice(0, n);
+  const tc = (t, q) => `<span class="fm-tc" data-fm="${esc(t.id)}" style="--c:${QUAD[q][1]}">${esc(t.id)}</span>`;
+  const nm = q => `<b style="--c:${QUAD[q][1]}">${QUAD[q][0]}</b>`;
+  const si = by("strong_in"), wi = by("weak_in"), so = by("strong_out"), out = [];
+  if(si.length) out.push(`${nm("strong_in")} ${si.length}개 중 강도가 가장 높은 묶음은 ${top(si, "x", 4).map(t => tc(t, "strong_in")).join(" ")}입니다.`);
+  if(wi.length) out.push(`${nm("weak_in")} ${wi.length}개 중 수급이 가장 많이 붙은 묶음은 ${top(wi, "y", 4).map(t => tc(t, "weak_in")).join(" ")}입니다.`);
+  if(so.length) out.push(`${nm("strong_out")} ${so.length}개 중 강도가 가장 높은 묶음은 ${top(so, "x", 3).map(t => tc(t, "strong_out")).join(" ")}입니다.`);
+  return out.length ? `<div class="fm-sum">${out.join(" ")}</div>` : "";
 }
 
 function play(){
