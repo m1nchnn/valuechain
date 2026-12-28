@@ -31,7 +31,7 @@ function drawIssue(){
   return `<div class="is-bar"><button class="chip${!st.theme ? " on" : ""}" data-ist="">전체 ${S.length}</button>${themes.map(t => `<button class="chip${st.theme === t ? " on" : ""}" data-ist="${esc(t)}">${esc(t)} ${S.filter(s => s.theme === t).length}</button>`).join("")}
       <span class="is-sep"></span>${["호재", "악재", "중립"].map(k => `<button class="chip is-${DIRC[k]}${st.dir === k ? " on" : ""}" data-isd="${k}">${k} ${n(k)}</button>`).join("")}</div>
     <div class="is-grid">${list.map(s => { const open = st.open.has(s.i), keys = s.key.length ? s.key : s.ids.slice(0, 1), sp = spread(s);
-      return `<article class="tr-card is-card${st.focus === s.i ? " focus" : ""}" id="is-${s.i}"><div class="is-top"><span class="is-dir ${DIRC[s.dir]}">${s.dir}</span><span class="is-theme">${esc(s.theme)}</span><span class="fm-mut">소식 ${s.ids.length}건 · ${md(s.first.d)}${s.last.d !== s.first.d ? " ~ " + md(s.last.d) : ""}</span></div>
+      return `<article class="tr-card is-card d-${DIRC[s.dir]}${st.focus === s.i ? " focus" : ""}" id="is-${s.i}"><div class="is-top"><span class="is-dir ${DIRC[s.dir]}">${s.dir}</span><span class="is-theme">${esc(s.theme)}</span><span class="fm-mut">소식 ${s.ids.length}건 · ${md(s.first.d)}${s.last.d !== s.first.d ? " ~ " + md(s.last.d) : ""}</span></div>
         <h3 class="is-title">${esc(s.title)}</h3><p class="is-sum">${esc(s.summary)}</p>
         <h5>${open ? "소식 전체" : "흐름을 바꾼 소식"}</h5><ul class="is-news">${(open ? s.ids : keys).map(id => news(id, s.key.includes(id))).join("")}</ul>
         ${s.ids.length > keys.length ? `<button class="is-more" data-iso="${s.i}">${open ? "접기" : `소식 ${s.ids.length}건 모두 보기`}</button>` : ""}

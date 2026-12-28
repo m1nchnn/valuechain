@@ -77,6 +77,6 @@ div.fm-kv.fm-mut{display:block;text-align:right}
 .fm-stat small{display:block;font:400 12.5px var(--sans);color:var(--muted)}
 .fm-t td:first-child b,.fm-t td:first-child .fm-co{font-weight:800}
 .fm-co{font-weight:700}
-.fm-t th{font-weight:700}
+.fm-t th{font-weight:700;background:var(--panel2)}
 .fm-hint{font-size:13px;line-height:1.7}
 @media (max-width:700px){.fm-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}

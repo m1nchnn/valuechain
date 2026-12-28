@@ -58,3 +58,6 @@
   .hm-pick .chip,.hm-pick span{flex:none;white-space:nowrap}
   .hm-step{padding:16px}
 }
+
+.hm-h::before{content:"";display:inline-block;width:3px;height:.9em;background:var(--amber);margin-right:8px;vertical-align:-.08em;border-radius:1px}
+.hm-card h3::before{content:"";display:inline-block;width:3px;height:.9em;background:var(--amber);margin-right:8px;vertical-align:-.08em;border-radius:1px}

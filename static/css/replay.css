@@ -32,3 +32,5 @@
 .rp-kpi .rp-pct{font:800 20px/1 var(--sans)}
 .rp-kpi .rp-time{font-size:15px;background:var(--soft);padding:3px 10px;border-radius:4px}
 .rp-kpi b{color:var(--text);font-weight:800}
+
+.rp-svg{background:var(--panel);border:1px solid var(--line);border-radius:var(--r)}
