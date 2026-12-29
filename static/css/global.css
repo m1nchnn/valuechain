@@ -15,3 +15,11 @@
 .gl-call time,.gl-call summary span{color:var(--muted);font-size:12px;white-space:nowrap}
 .gl-call h6{margin:12px 0 4px;font:700 13px var(--sans);color:var(--text2)}
 .gl-call ul{margin:0;padding-left:18px}.gl-call ul:empty{display:none}.gl-call li{margin:3px 0;line-height:1.55;font-size:13.5px}
+
+.gl-find{margin:2px 0 10px}
+.gl-raw{max-height:640px;overflow:auto;border:1px solid var(--line2);border-radius:10px;padding:4px 16px}
+.gl-raw>div{padding:12px 0;border-top:1px solid var(--line2)}.gl-raw>div:first-child{border-top:0}
+.gl-raw h6{margin:0 0 4px;font:700 13px var(--sans)}.gl-raw h6 span{font-weight:500;color:var(--muted);margin-left:6px}
+.gl-raw p{margin:0;line-height:1.65;font-size:13.5px;white-space:pre-wrap}
+.gl-raw .op{opacity:.6}.gl-raw .an h6{color:var(--blue)}
+.gl-raw mark{background:color-mix(in srgb,var(--yellow) 45%,transparent);color:inherit;border-radius:2px}

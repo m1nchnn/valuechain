@@ -5,7 +5,7 @@
 (function(){
 "use strict";
 const VER = ((document.currentScript || {}).src || "").split("?v=")[1] || "";
-const st = {el:null, D:null, name:null, G:null, err:"", span:250, mode:"q"};
+const st = {el:null, D:null, name:null, G:null, err:"", span:250, mode:"q", raw:{}, cq:{}, ck:""};
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const col = v => v == null || v === 0 ? "var(--muted)" : v > 0 ? "var(--red)" : "var(--blue)";
 const pct = (v, d = 1) => v == null || !isFinite(v) ? "—" : (v > 0 ? "+" : "") + v.toFixed(Math.abs(v) >= 100 ? 0 : d) + "%";
@@ -94,6 +94,16 @@ function draw(){
   }
   const src = o.mk === "jp" ? "J-Quants(결산단신 요약), 야후 파이낸스(주가)" : o.mk === "tw" ? "FinMind(대만 증권거래소 주가·분기 실적)" : "Financial Modeling Prep(주가·실적·추정치·사업부 매출)";
   const note = o.mk === "jp" ? "주가는 도쿄 시장 종가(엔)이고, 시가총액은 결산단신의 기말 주식수(자기주식 제외)에 종가를 곱한 값입니다." : o.mk === "tw" ? "주가는 대만 시장 종가(대만달러, 액면분할 조정 없음)이고, 시가총액은 분기 순이익 ÷ EPS로 구한 주식수에 종가를 곱한 근삿값입니다." : "주가는 미국 시장 종가입니다.";
+  const RW = LOCAL && o.sym ? st.raw[o.sym] : null;
+  if(RW && RW.calls && RW.calls.length){   // 컨콜 원문: 이 PC(localhost)에서만. 공개 사이트에는 파일이 없다
+    const cur = RW.calls.find(c => c.q === st.cq[o.sym]) || RW.calls[0], kw = st.ck.trim().toLowerCase();
+    const hl = t => { const e = esc(t); if(!kw) return e; const k = esc(st.ck.trim()).replace(/[.*+?^${}()|[\]\\]/g, "\\$&"); return e.replace(new RegExp(k, "gi"), x => `<mark>${x}</mark>`); };
+    const blocks = cur.t.filter(b => !kw || b[2].toLowerCase().includes(kw)), chars = cur.t.reduce((a, b) => a + b[2].length, 0);
+    html += card("컨퍼런스콜 원문", `${esc(cur.q.replace("Q", " Q"))} (회계연도 기준) · 영어 · ${Math.round(chars / 1000)}천 자 · 이 PC에서만 보임`, RW.calls.map(c => `<button class="chip${c === cur ? " on" : ""}" data-glq="${esc(c.q)}">${esc(c.q.slice(2).replace("Q", " Q"))}</button>`).join(""),
+      `<input class="cp-add gl-find" data-glk type="search" placeholder="원문에서 낱말 찾기 (Enter)" value="${esc(st.ck)}" autocomplete="off">${kw ? `<small class="fm-mut"> ${blocks.length}개 발언에서 찾음</small>` : ""}
+      <div class="gl-raw">${blocks.map(b => `<div class="${/operator/i.test(b[1] + b[0]) ? "op" : /analyst/i.test(b[1]) ? "an" : ""}"><h6>${esc(b[0])}${b[1] && b[1] !== b[0] ? ` <span>${esc(b[1])}</span>` : ""}</h6><p>${hl(b[2])}</p></div>`).join("") || `<p class="fm-hint">찾는 낱말이 없습니다.</p>`}</div>
+      <p class="fm-hint">Alpha Vantage에서 받은 실적 컨콜 전문입니다. 이 PC의 사이트 폴더에만 두고 공개 저장소에는 올리지 않습니다. 무료 한도(하루 25건) 안에서 최근 분기부터 차례로 받습니다.</p>`);
+  }
   if(o.calls && o.calls.length){
     const body = t => esc(t).split("\n").map(l => !l.trim() ? "" : /^[-•→]/.test(l.trim()) ? `<li>${l.trim().replace(/^[-•→]\s*/, "")}</li>` : `</ul><h6>${l.trim()}</h6><ul>`).join("");
     html += card("컨퍼런스콜 요약", "실적 발표 컨콜을 우리말로 간추린 것 · 원문 아님", "", o.calls.map((c, i) => `<details class="gl-call"${i ? "" : " open"}><summary><time>${esc(c[0].slice(2).replace(/-/g, "."))}</time><b>${esc(c[2])}</b><span>${esc(c[1])}</span></summary><div><ul>${body(c[3])}</ul></div></details>`).join("")
@@ -107,7 +117,12 @@ document.addEventListener("click", e => {
   let x;
   if((x = q("gln"))){ st.span = +x.dataset.gln; draw(); return; }
   if((x = q("glm"))){ st.mode = x.dataset.glm; draw(); return; }
+  if((x = q("glq"))){ st.cq[x.dataset.glsym || (st.G.cos[st.name] || {}).sym] = x.dataset.glq; draw(); return; }
   if((x = q("glgo"))){ location.hash = "#/" + x.dataset.glgo + "/" + encodeURIComponent(st.name); }
 });
-window.Global = {mount(el, D, name){ st.el = el; st.D = D; st.name = name; draw(); load().then(draw); }};
+document.addEventListener("change", e => { const x = e.target.closest && e.target.closest("[data-glk]"); if(!x || !st.el || !st.el.contains(x)) return; st.ck = x.value; draw(); });
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+function loadRaw(){ const o = st.G && st.G.cos[st.name], sym = o && !o.mk && o.sym; if(!LOCAL || !sym || sym in st.raw) return;
+  st.raw[sym] = null; fetch("data/calls-raw/" + sym + ".json?d=" + Date.now()).then(r => r.ok ? r.json() : null).catch(() => null).then(j => { st.raw[sym] = j; draw(); }); }
+window.Global = {mount(el, D, name){ st.el = el; st.D = D; st.name = name; st.ck = ""; draw(); load().then(() => { draw(); loadRaw(); }); }};
 })();
