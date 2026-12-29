@@ -94,7 +94,12 @@ function draw(){
   }
   const src = o.mk === "jp" ? "J-Quants(결산단신 요약), 야후 파이낸스(주가)" : o.mk === "tw" ? "FinMind(대만 증권거래소 주가·분기 실적)" : "Financial Modeling Prep(주가·실적·추정치·사업부 매출)";
   const note = o.mk === "jp" ? "주가는 도쿄 시장 종가(엔)이고, 시가총액은 결산단신의 기말 주식수(자기주식 제외)에 종가를 곱한 값입니다." : o.mk === "tw" ? "주가는 대만 시장 종가(대만달러, 액면분할 조정 없음)이고, 시가총액은 분기 순이익 ÷ EPS로 구한 주식수에 종가를 곱한 근삿값입니다." : "주가는 미국 시장 종가입니다.";
-  el.innerHTML = html + chain() + `<p class="fm-hint">자료: ${src}, 이 사이트의 관계표. ${esc(G.built)} 수집. ${note} 원화 시가총액은 받은 날의 환율로 바꾼 값입니다.</p>`;
+  if(o.calls && o.calls.length){
+    const body = t => esc(t).split("\n").map(l => !l.trim() ? "" : /^[-•→]/.test(l.trim()) ? `<li>${l.trim().replace(/^[-•→]\s*/, "")}</li>` : `</ul><h6>${l.trim()}</h6><ul>`).join("");
+    html += card("컨퍼런스콜 요약", "실적 발표 컨콜을 우리말로 간추린 것 · 원문 아님", "", o.calls.map((c, i) => `<details class="gl-call"${i ? "" : " open"}><summary><time>${esc(c[0].slice(2).replace(/-/g, "."))}</time><b>${esc(c[2])}</b><span>${esc(c[1])}</span></summary><div><ul>${body(c[3])}</ul></div></details>`).join("")
+      + `<p class="fm-hint">컨콜이 끝난 뒤 원문을 읽고 숫자와 경영진 발언을 간추린 요약입니다. 시가총액이 큰 미국 상장사의 실적 컨콜만 다루고, 옮겨 적는 과정에서 틀린 곳이 있을 수 있으니 숫자는 회사 발표 자료로 확인하세요.</p>`);
+  }
+  el.innerHTML = html + chain() + `<p class="fm-hint">자료: ${src}, 이 사이트의 관계표${o.calls && o.calls.length ? ", 스탁나우(컨콜 원문을 읽고 쓴 요약)" : ""}. ${esc(G.built)} 수집. ${note} 원화 시가총액은 받은 날의 환율로 바꾼 값입니다.</p>`;
 }
 document.addEventListener("click", e => {
   if(!st.el || !st.el.contains(e.target) || e.target.closest("[data-c]")) return;

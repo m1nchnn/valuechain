@@ -8,3 +8,10 @@
 .gl-list li span{color:var(--text2);font:500 13px/1.5 var(--sans);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gl-t th small,.gl-t td small{font-weight:600}
 @media (max-width:700px){.gl-two{grid-template-columns:1fr}}
+
+.gl-call{border-top:1px solid var(--line2);padding:10px 0}.gl-call:first-of-type{border-top:0}
+.gl-call summary{cursor:pointer;display:grid;grid-template-columns:64px 1fr auto;gap:10px;align-items:baseline;list-style:none}
+.gl-call summary::-webkit-details-marker{display:none}
+.gl-call time,.gl-call summary span{color:var(--muted);font-size:12px;white-space:nowrap}
+.gl-call h6{margin:12px 0 4px;font:700 13px var(--sans);color:var(--text2)}
+.gl-call ul{margin:0;padding-left:18px}.gl-call ul:empty{display:none}.gl-call li{margin:3px 0;line-height:1.55;font-size:13.5px}
